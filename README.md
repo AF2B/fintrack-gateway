@@ -1,15 +1,17 @@
 # fintrack-gateway
 
-FinTrack's API gateway / backend-for-frontend.
+The front door of the FinTrack platform: it finds out who is asking and sends
+the request to the service that answers it. It keeps nothing.
 
-**Source code and issue tracker live on GitLab:**
-[https://gitlab.com/andre.borbaaf2b/fintrack-gateway](https://gitlab.com/andre.borbaaf2b/fintrack-gateway)
+## Run
 
-This repository is an anchor only — it mirrors releases and points to the
-actual codebase. It is not meant to be cloned for development.
+```bash
+make run   # http://127.0.0.1:8080
+```
 
-## Releases
+`make` lists every target; `make ci` is what the pipeline runs.
 
-Tagged `v1`, `v2`, `v3`, … matching the GitLab releases, each with a
-Docker image and/or downloadable artifact linked from the GitLab release
-page.
+## Versions
+
+Tags are `v1`, `v2`, `v3`... The implementation before `v2` was written in OCaml
+and lives on [GitLab](https://gitlab.com/andre.borbaaf2b/fintrack-gateway).
