@@ -1,3 +1,5 @@
+github.com/AF2B/fintrack-domain v0.0.0-20261225160407-29d4be585798 h1:bUjgdMl81dLvFZEhR2dVvVP8OQ8TT7X52ndyNuOrXsE=
+github.com/AF2B/fintrack-domain v0.0.0-20261225160407-29d4be585798/go.mod h1:OYx9OsmnEH0FN6oaI80kEA8uIQ+MCZ4pHMDqj195D3E=
 github.com/beorn7/perks v1.0.1 h1:VlbKKnNfV8bJzeqoa4cOKqO6bYr3WgKZxO8Z16+hsOM=
 github.com/beorn7/perks v1.0.1/go.mod h1:G2ZrVWU2WbWT9wwq4/hrbKbnv/1ERSJQ0ibhJ6rlkpw=
 github.com/cespare/xxhash/v2 v2.3.0 h1:UL815xU9SqsFlibzuggzjXhog7bL6oX9BbNZnL2UFvs=

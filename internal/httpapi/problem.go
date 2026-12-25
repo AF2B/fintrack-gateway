@@ -26,6 +26,8 @@ var (
 	unauthenticated    = problem{http.StatusUnauthorized, "unauthenticated", "Nobody is signed in"}
 	crossOrigin        = problem{http.StatusForbidden, "cross_origin", "The request comes from another site"}
 	tooLarge           = problem{http.StatusRequestEntityTooLarge, "too_large", "The request is too large"}
+	unreadableBackup   = problem{http.StatusBadRequest, "unreadable_backup", "The file is not a backup this version can read"}
+	invalidValue       = problem{http.StatusUnprocessableEntity, "invalid_value", "Some values are not valid"}
 	serviceUnavailable = problem{http.StatusBadGateway, "service_unavailable", "A service does not answer"}
 )
 
@@ -35,12 +37,15 @@ type problemBody struct {
 	Status    int    `json:"status"`
 	Code      string `json:"code"`
 	RequestID string `json:"request_id"`
+	// Fields names the invalid parts of the input, when there are any.
+	Fields []string `json:"fields,omitempty"`
 }
 
 func (a *api) writeProblem(
 	w http.ResponseWriter,
 	r *http.Request,
 	cause problem,
+	fields ...string,
 ) {
 	w.Header().Set(contentTypeHeader, problemContentType)
 	a.writeBody(w, r, cause.status, problemBody{
@@ -48,6 +53,7 @@ func (a *api) writeProblem(
 		Status:    cause.status,
 		Code:      cause.code,
 		RequestID: logging.RequestID(r.Context()),
+		Fields:    fields,
 	})
 }
 
