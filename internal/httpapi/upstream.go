@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -15,6 +16,9 @@ import (
 const (
 	ownerHeader = "X-Owner-ID"
 
+	// connectTimeout is short because the services are in the same network: one
+	// that takes longer is gone, and the system alone would wait for minutes.
+	connectTimeout = 5 * time.Second
 	// answerTimeout leaves room for a report, the slowest answer.
 	answerTimeout       = 45 * time.Second
 	idleTimeout         = 90 * time.Second
@@ -58,6 +62,7 @@ func (a *api) proxyRoutes(mux *http.ServeMux, services Services) {
 
 func newTransport() *http.Transport {
 	return &http.Transport{
+		DialContext:           (&net.Dialer{Timeout: connectTimeout}).DialContext,
 		ResponseHeaderTimeout: answerTimeout,
 		IdleConnTimeout:       idleTimeout,
 		MaxIdleConnsPerHost:   idleConnectionsHost,
