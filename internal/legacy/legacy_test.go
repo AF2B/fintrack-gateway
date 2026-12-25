@@ -2,6 +2,7 @@ package legacy_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -137,6 +138,23 @@ func TestConvertListsWhatItCannotRead(t *testing.T) {
 	require.Equal(t, []string{
 		"lancamentos[0]", "recorrentes-templates[0]", "metas[0]", "orcamentos-por-mes.abril",
 	}, refused.Fields)
+}
+
+func TestConvertAddsBudgetsOfTheSameCategory(t *testing.T) {
+	converted, err := legacy.Convert([]byte(`{
+		"schemaVersion": 1, "lancamentos": [], "historicoArquivos": [], "recorrentesTemplates": [],
+		"customCategorias": [], "metas": [], "orcamentosPorMes": {
+			"2026-05": {"moradia": 10},
+			"2026-04": {"viagens": 100, "presentes": 50.5, "outro": 1, "alimentacao": 7}
+		}
+	}`), today(t))
+
+	require.NoError(t, err)
+	budgets := decode(t, converted).Budgets
+	require.Len(t, budgets, 3, "a category has one budget in a month")
+	require.Equal(t, "2026-04 alimentacao 700", fmt.Sprint(budgets[0].Month, " ", budgets[0].Category, " ", budgets[0].Limit))
+	require.Equal(t, "2026-04 outro 15150", fmt.Sprint(budgets[1].Month, " ", budgets[1].Category, " ", budgets[1].Limit))
+	require.Equal(t, "2026-05 moradia 1000", fmt.Sprint(budgets[2].Month, " ", budgets[2].Category, " ", budgets[2].Limit))
 }
 
 func TestConvertRefusesOtherFiles(t *testing.T) {
