@@ -69,6 +69,7 @@ func TestEachPathReachesItsService(t *testing.T) {
 
 	for path, want := range map[string]string{
 		"/transactions?month=2026-04": "ledger", "/months/2026-04/close": "ledger", "/archives": "ledger",
+		"/accounts": "ledger", "/accounts/1": "ledger", "/transfers": "ledger",
 		"/goals": "goals", "/budgets/2026-04/outro": "goals", "/reports/2026-04": "reporting",
 	} {
 		response := fixture.send(t, signedIn(t, http.MethodGet, path, http.NoBody))

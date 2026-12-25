@@ -65,7 +65,7 @@ flowchart TD
 
 | Path | Service |
 |---|---|
-| `/months`, `/transactions`, `/categories`, `/installment-plans`, `/recurring`, `/archives` | [ledger](https://github.com/AF2B/fintrack-ledger) |
+| `/months`, `/transactions`, `/transfers`, `/accounts`, `/categories`, `/installment-plans`, `/recurring`, `/archives` | [ledger](https://github.com/AF2B/fintrack-ledger) |
 | `/goals`, `/budgets` | [goals](https://github.com/AF2B/fintrack-goals) |
 | `/reports` | [reporting](https://github.com/AF2B/fintrack-reporting) |
 | `/session` | who is signed in |
