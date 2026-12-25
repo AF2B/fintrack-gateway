@@ -78,6 +78,8 @@ func (m Mode) String() string {
 type Person struct {
 	Owner uuid.UUID // stable, and tells nothing about the person
 	Email string    // empty in a single-person installation; never log it
+	// Shared tells that other people use the same data, see [Families].
+	Shared bool
 }
 
 // Identify returns who makes a request. The error is [ErrUnauthenticated] when
@@ -118,11 +120,17 @@ func fromProxy(header http.Header) (Person, error) {
 	if len(values) != 1 {
 		return Person{}, ErrUnauthenticated
 	}
-	email := strings.ToLower(strings.TrimSpace(values[0]))
-	if !strings.Contains(email, "@") || strings.ContainsAny(email, ", ") {
+	email, isValid := parseEmail(values[0])
+	if !isValid {
 		return Person{}, ErrUnauthenticated
 	}
 	return Person{Owner: ownerOf(email), Email: email}, nil
+}
+
+// parseEmail returns the only form of an address that this package compares.
+func parseEmail(text string) (email string, isValid bool) {
+	email = strings.ToLower(strings.TrimSpace(text))
+	return email, strings.Contains(email, "@") && !strings.ContainsAny(email, ", ")
 }
 
 func ownerOf(name string) uuid.UUID {

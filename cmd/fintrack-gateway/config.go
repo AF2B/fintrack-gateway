@@ -19,6 +19,7 @@ const (
 	listenAddressKey = "listen_address"
 	adminAddressKey  = "admin_address"
 	identityModeKey  = "identity_mode"
+	familiesKey      = "families"
 	ledgerURLKey     = "ledger_url"
 	goalsURLKey      = "goals_url"
 	reportingURLKey  = "reporting_url"
@@ -52,6 +53,7 @@ type config struct {
 	listenAddress string // host:port of the public API
 	adminAddress  string // host:port of metrics and profiles: never public
 	identityMode  identity.Mode
+	families      identity.Families // who shares the data of someone else
 	services      httpapi.Services
 	environment   string // where the service runs, such as "production"
 	sentryDSN     string // empty turns the error reporting off
@@ -73,6 +75,7 @@ func readConfig(path string) (*config, error) {
 
 	level, levelErr := parseLogLevel(settings.GetString(logLevelKey))
 	mode, modeErr := identity.ParseMode(settings.GetString(identityModeKey))
+	families, familiesErr := identity.ParseFamilies(settings.GetString(familiesKey))
 	ledgerURL, ledgerErr := parseURL(ledgerURLKey, settings.GetString(ledgerURLKey))
 	goalsURL, goalsErr := parseURL(goalsURLKey, settings.GetString(goalsURLKey))
 	reportingURL, reportingErr := parseURL(reportingURLKey, settings.GetString(reportingURLKey))
@@ -81,6 +84,7 @@ func readConfig(path string) (*config, error) {
 		listenAddress: settings.GetString(listenAddressKey),
 		adminAddress:  settings.GetString(adminAddressKey),
 		identityMode:  mode,
+		families:      families,
 		services:      httpapi.Services{Ledger: ledgerURL, Goals: goalsURL, Reporting: reportingURL},
 		environment:   settings.GetString(environmentKey),
 		sentryDSN:     settings.GetString(sentryDSNKey),
@@ -92,6 +96,7 @@ func readConfig(path string) (*config, error) {
 		levelErr,
 		locationErr,
 		modeErr,
+		familiesErr,
 		ledgerErr,
 		goalsErr,
 		reportingErr,

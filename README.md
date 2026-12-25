@@ -45,7 +45,8 @@ flowchart TD
   host -->|yes| owner
   mode -->|proxy| email{{"Is there a valid<br/>X-Forwarded-Email?"}}
   email -->|no| nobody(["401 unauthenticated"])
-  email -->|yes| owner["Owner, a UUID<br/>cookies and address stop here"]
+  email -->|yes| family["The holder of the family,<br/>or the person"]
+  family --> owner["Owner, a UUID<br/>cookies and address stop here"]
   owner --> path{{"Path"}}
   path -->|entries and months| ledger[ledger]
   path -->|goals and budgets| goals[goals]
@@ -59,6 +60,9 @@ flowchart TD
   `X-Forwarded-Email`.
 - A service learns the owner, a UUID derived from the address, and nothing else
   about the person. Cookies and tokens stop here.
+- `FAMILIES` tells who shares the same data: one family per line, with the addresses
+  separated by commas and the holder first. Everyone else sees the data of the holder
+  in place of their own, which stays kept. Only who runs the platform decides it.
 - A request that changes something and comes from another site is refused.
 
 ## Paths
@@ -68,7 +72,7 @@ flowchart TD
 | `/months`, `/transactions`, `/transfers`, `/accounts`, `/categories`, `/installment-plans`, `/recurring`, `/archives` | [ledger](https://github.com/AF2B/fintrack-ledger) |
 | `/goals`, `/budgets` | [goals](https://github.com/AF2B/fintrack-goals) |
 | `/reports` | [reporting](https://github.com/AF2B/fintrack-reporting) |
-| `/session` | who is signed in |
+| `/session` | who is signed in, and whether other people share the same data |
 | `/backup` | everything the platform keeps about a person, in one file; a restore changes every service or none |
 
 ## Old backups

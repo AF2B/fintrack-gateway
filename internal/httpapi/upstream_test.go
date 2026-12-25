@@ -113,7 +113,32 @@ func TestSession(t *testing.T) {
 	response := newFixture().send(t, signedIn(t, http.MethodGet, "/session", http.NoBody))
 
 	require.Equal(t, http.StatusOK, response.Code)
-	require.JSONEq(t, `{"email":"`+email+`"}`, response.Body.String())
+	require.JSONEq(t, `{"email":"`+email+`","shared":false}`, response.Body.String())
+}
+
+func TestFamilyUsesTheSameOwner(t *testing.T) {
+	const holder = "holder@example.com"
+	families, err := identity.ParseFamilies(holder + "," + email)
+	require.NoError(t, err)
+	var owners []string
+	ledger := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		owners = append(owners, r.Header.Get("X-Owner-ID"))
+	}))
+	t.Cleanup(ledger.Close)
+	address, err := url.Parse(ledger.URL)
+	require.NoError(t, err)
+	fixture := newFixtureOf(identity.Proxy, families, httpapi.Services{Ledger: address, Goals: address, Reporting: address})
+
+	member := signedIn(t, http.MethodGet, "/transactions", http.NoBody)
+	require.Equal(t, http.StatusOK, fixture.send(t, member).Code)
+	first := signedIn(t, http.MethodGet, "/transactions", http.NoBody)
+	first.Header.Set(identity.EmailHeader, holder)
+	require.Equal(t, http.StatusOK, fixture.send(t, first).Code)
+
+	require.Len(t, owners, 2)
+	require.Equal(t, owners[0], owners[1])
+	session := fixture.send(t, signedIn(t, http.MethodGet, "/session", http.NoBody))
+	require.JSONEq(t, `{"email":"`+email+`","shared":true}`, session.Body.String())
 }
 
 func TestServiceThatDoesNotAnswer(t *testing.T) {
