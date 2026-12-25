@@ -102,10 +102,15 @@ func (a *api) writeProxyError(w http.ResponseWriter, r *http.Request, cause erro
 	}
 }
 
-// identified answers 401 to a request from nobody.
+// identified answers 401 to a request from nobody, and 403 to one that came by a
+// name of another machine.
 func (a *api) identified(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		person, err := a.mode.Identify(r.Header)
+		person, err := a.mode.Identify(r)
+		if errors.Is(err, identity.ErrUnknownHost) {
+			a.writeProblem(w, r, unknownHost)
+			return
+		}
 		if err != nil {
 			a.writeProblem(w, r, unauthenticated)
 			return

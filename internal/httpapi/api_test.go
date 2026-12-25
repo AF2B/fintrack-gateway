@@ -38,6 +38,10 @@ type fixture struct {
 }
 
 func newFixture(services ...httpapi.Services) fixture {
+	return newFixtureIn(identity.Proxy, services...)
+}
+
+func newFixtureIn(mode identity.Mode, services ...httpapi.Services) fixture {
 	// Most tests reach no service.
 	services = append(services, unreachable())
 	logs := &bytes.Buffer{}
@@ -48,7 +52,7 @@ func newFixture(services ...httpapi.Services) fixture {
 		handler: httpapi.New(&httpapi.Dependencies{
 			Logger:   logger,
 			Observer: observer,
-			Mode:     identity.Proxy,
+			Mode:     mode,
 			Services: services[0],
 			Backup:   keeper,
 			Today:    today,

@@ -30,6 +30,7 @@ var (
 	internalError      = problem{http.StatusInternalServerError, "internal_error", "Something went wrong"}
 	unauthenticated    = problem{http.StatusUnauthorized, "unauthenticated", "Nobody is signed in"}
 	crossOrigin        = problem{http.StatusForbidden, "cross_origin", "The request comes from another site"}
+	unknownHost        = problem{http.StatusForbidden, "unknown_host", "The site only answers to localhost"}
 	tooLarge           = problem{http.StatusRequestEntityTooLarge, "too_large", "The request is too large"}
 	unreadableBackup   = problem{http.StatusBadRequest, "unreadable_backup", "The file is not a backup this version can read"}
 	invalidValue       = problem{http.StatusUnprocessableEntity, "invalid_value", "Some values are not valid"}

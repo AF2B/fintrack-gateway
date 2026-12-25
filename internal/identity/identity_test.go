@@ -37,27 +37,43 @@ func TestProxyRefusesWhatItCannotTrust(t *testing.T) {
 	}
 	for name, values := range headers {
 		t.Run(name, func(t *testing.T) {
-			_, err := identity.Proxy.Identify(http.Header{identity.EmailHeader: values})
+			_, err := identity.Proxy.Identify(&http.Request{Header: http.Header{identity.EmailHeader: values}})
 			require.ErrorIs(t, err, identity.ErrUnauthenticated)
 		})
 	}
-	_, err := identity.Mode(0).Identify(http.Header{})
+	_, err := identity.Mode(0).Identify(&http.Request{})
 	require.ErrorIs(t, err, identity.ErrUnauthenticated)
 }
 
 func TestSingleIgnoresTheHeader(t *testing.T) {
 	header := http.Header{identity.EmailHeader: {"ana@example.com"}}
 
-	person, err := identity.Single.Identify(header)
+	person, err := identity.Single.Identify(&http.Request{Host: "localhost", Header: header})
 
 	require.NoError(t, err)
 	require.Empty(t, person.Email)
 	require.NotEqual(t, identify(t, "ana@example.com").Owner, person.Owner)
 }
 
+// Any site can make its own name lead to this machine, and then read the answers.
+func TestSingleAnswersOnlyToThisMachine(t *testing.T) {
+	for _, host := range []string{
+		"localhost", "LOCALHOST:8000", "localhost.:8000", "fintrack.localhost", "127.0.0.1:8000", "[::1]:8000", "::1",
+	} {
+		_, err := identity.Single.Identify(&http.Request{Host: host})
+		require.NoError(t, err, host)
+	}
+	for _, host := range []string{
+		"evil.example", "evil.example:8000", "localhost.evil.example", "evillocalhost", "127.0.0.1.evil.example", "",
+	} {
+		_, err := identity.Single.Identify(&http.Request{Host: host})
+		require.ErrorIs(t, err, identity.ErrUnknownHost, host)
+	}
+}
+
 func identify(t *testing.T, email string) identity.Person {
 	t.Helper()
-	person, err := identity.Proxy.Identify(http.Header{identity.EmailHeader: {email}})
+	person, err := identity.Proxy.Identify(&http.Request{Header: http.Header{identity.EmailHeader: {email}}})
 	require.NoError(t, err)
 	return person
 }
