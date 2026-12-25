@@ -18,13 +18,17 @@ const backupFile = `{"format":"fintrack-backup","version":2,"exported_on":"2026-
 
 const oldFile = `{"schemaVersion":1,"lancamentos":[{"valor":0,"data":"2026-04-01","tipo":"saida"}],"historicoArquivos":[],"orcamentosPorMes":{},"recorrentesTemplates":[],"customCategorias":[],"metas":[]}`
 
-// fakeBackup answers with one file and one error.
+// fakeBackup answers with one file, or with the errors it is given.
 type fakeBackup struct {
-	err      error
-	restored *backup.File
+	err       error
+	exportErr error
+	restored  *backup.File
 }
 
-func (*fakeBackup) Export(context.Context, uuid.UUID, calendar.Date) (*backup.File, error) {
+func (b *fakeBackup) Export(context.Context, uuid.UUID, calendar.Date) (*backup.File, error) {
+	if b.exportErr != nil {
+		return nil, b.exportErr
+	}
 	return backup.Parse([]byte(backupFile))
 }
 
