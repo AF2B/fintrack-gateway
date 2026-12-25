@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -357,26 +359,41 @@ func (c *converter) addGoal(item *node, index int) {
 	c.goals.Goals = append(c.goals.Goals, goal)
 }
 
+// addBudgets follows the order of the names, so that the same file always gives
+// the same backup.
 func (c *converter) addBudgets(months *node) {
-	for name, categories := range months.fields {
+	for _, name := range slices.Sorted(maps.Keys(months.fields)) {
 		month, err := calendar.ParseMonth(name)
 		if err != nil {
 			c.refused = append(c.refused, "orcamentos-por-mes."+name)
 			continue
 		}
-		for oldID, limit := range categories.fields {
-			amount, err := parseAmount(&limit)
-			if err != nil {
-				c.refused = append(c.refused, "orcamentos-por-mes."+name+"."+oldID)
-				continue
-			}
-			if amount == 0 {
-				continue // both applications read zero as no budget
-			}
-			c.goals.Budgets = append(c.goals.Budgets, budgetItem{
-				Month: month, Category: c.categoryOf(oldID), Limit: amount,
-			})
+		limits := months.fields[name]
+		c.addMonthBudgets(month, &limits)
+	}
+}
+
+// addMonthBudgets adds up the limits that end in the same category, as the ones
+// of unknown categories do: a category has one budget in a month.
+func (c *converter) addMonthBudgets(month calendar.Month, limits *node) {
+	positions := make(map[category.ID]int, len(limits.fields))
+	for _, oldID := range slices.Sorted(maps.Keys(limits.fields)) {
+		limit := limits.fields[oldID]
+		amount, err := parseAmount(&limit)
+		if err != nil {
+			c.refused = append(c.refused, "orcamentos-por-mes."+month.String()+"."+oldID)
+			continue
 		}
+		if amount == 0 {
+			continue // both applications read zero as no budget
+		}
+		id := c.categoryOf(oldID)
+		if position, repeated := positions[id]; repeated {
+			c.goals.Budgets[position].Limit += amount
+			continue
+		}
+		positions[id] = len(c.goals.Budgets)
+		c.goals.Budgets = append(c.goals.Budgets, budgetItem{Month: month, Category: id, Limit: amount})
 	}
 }
 
