@@ -75,8 +75,8 @@ type Converted struct {
 
 // Convert reads an old backup.
 //
-// Everything with an amount is kept. A row that cannot be understood refuses the
-// whole file.
+// Everything with an amount is kept. A row with an amount that cannot be understood
+// refuses the whole file.
 //
 // Parameters:
 //   - content: the file, in either format
@@ -236,6 +236,9 @@ func (c *converter) addArchives(items []node) {
 
 func (c *converter) addArchivedEntries(items []node, archiveIndex int, archive *archiveItem) {
 	for index := range items {
+		if c.skipsDraft(&items[index]) {
+			continue
+		}
 		entry, accepted := c.entry(&items[index])
 		// A closed month only holds its own entries.
 		if !accepted || (archive.Month != nil && entry.Date.Month() != *archive.Month) {
@@ -250,6 +253,9 @@ func (c *converter) addArchivedEntries(items []node, archiveIndex int, archive *
 // addOpenEntry keeps an entry that is not in the history. One typed after its
 // month was closed joins the closing: a closed month has no open entry.
 func (c *converter) addOpenEntry(item *node, index int) {
+	if c.skipsDraft(item) {
+		return
+	}
 	entry, accepted := c.entry(item)
 	if !accepted {
 		c.refuse("lancamentos", index)
@@ -261,11 +267,18 @@ func (c *converter) addOpenEntry(item *node, index int) {
 	c.keep(entry)
 }
 
-func (c *converter) keep(entry *entryItem) {
-	if entry.Amount == 0 {
+// skipsDraft leaves behind a row without an amount, whatever else it misses: what
+// is not kept must not refuse the rest of the file.
+func (c *converter) skipsDraft(item *node) bool {
+	amount, err := parseAmount(item.get("valor"))
+	isDraft := err == nil && amount == 0
+	if isDraft {
 		c.skipped++
-		return
 	}
+	return isDraft
+}
+
+func (c *converter) keep(entry *entryItem) {
 	entry.ID = c.unused(entry.ID)
 	if entry.Installment != nil {
 		position := place{plan: entry.Installment.PlanID, number: entry.Installment.Number}
@@ -299,15 +312,14 @@ func (c *converter) entry(item *node) (entry *entryItem, accepted bool) {
 }
 
 func (c *converter) addRecurring(item *node, index int) {
+	if c.skipsDraft(item) {
+		return
+	}
 	amount, amountErr := parseAmount(item.get("valor"))
 	direction, directionErr := flow.Parse(item.get("tipo").text)
 	day, dayErr := parseWhole(item.get("dia").text)
 	if amountErr != nil || directionErr != nil || dayErr != nil {
 		c.refuse("recorrentes-templates", index)
-		return
-	}
-	if amount == 0 {
-		c.skipped++
 		return
 	}
 	description, note := describe(item)

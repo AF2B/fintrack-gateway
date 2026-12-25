@@ -126,6 +126,22 @@ func TestConvertCountsDrafts(t *testing.T) {
 	require.Equal(t, 1, converted.Skipped)
 }
 
+// The old applications kept rows without a date, and a draft is left behind anyway.
+func TestConvertSkipsDraftsThatMissMore(t *testing.T) {
+	converted, err := legacy.Convert([]byte(`{
+		"schemaVersion": 1, "customCategorias": [], "metas": [], "orcamentosPorMes": {},
+		"lancamentos": [{"valor": 0, "data": "", "tipo": "saida"}, {}],
+		"recorrentesTemplates": [{"valor": 0, "tipo": "saida", "dia": ""}],
+		"historicoArquivos": [{
+			"nome": "2026-04", "origem": "fechamento-interno",
+			"lancamentos": [{"valor": 0, "data": "2026-05-01", "tipo": "saida"}]
+		}]
+	}`), today(t))
+
+	require.NoError(t, err)
+	require.Equal(t, 4, converted.Skipped)
+}
+
 func TestConvertListsWhatItCannotRead(t *testing.T) {
 	_, err := legacy.Convert([]byte(`{
 		"schemaVersion": 1, "lancamentos": [{"valor": 1, "data": "ontem", "tipo": "saida"}],
