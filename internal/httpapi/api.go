@@ -7,9 +7,13 @@ import (
 	"time"
 
 	"github.com/sirupsen/logrus"
+
+	"github.com/AF2B/fintrack-gateway/internal/identity"
 )
 
-const maxBodyBytes = 1 << 20
+// maxBodyBytes fits the largest file a person sends. Each service has a lower
+// limit for everything else.
+const maxBodyBytes = 32 << 20
 
 // RequestObserver records the finished requests.
 type RequestObserver interface {
@@ -20,26 +24,32 @@ type RequestObserver interface {
 type Dependencies struct {
 	Logger   *logrus.Logger
 	Observer RequestObserver
+	Mode     identity.Mode
+	Services Services
 }
 
 type api struct {
 	logger   *logrus.Logger
 	observer RequestObserver
+	mode     identity.Mode
 }
 
 // New builds the handler of the public API, middlewares included.
-func New(dependencies Dependencies) http.Handler {
+func New(dependencies *Dependencies) http.Handler {
 	service := &api{
 		logger:   dependencies.Logger,
 		observer: dependencies.Observer,
+		mode:     dependencies.Mode,
 	}
-	return service.withMiddlewares(service.routes())
+	return service.withMiddlewares(service.routes(dependencies.Services))
 }
 
-func (a *api) routes() http.Handler {
+func (a *api) routes(services Services) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", a.handleHealth)
 	mux.HandleFunc("GET /readyz", a.handleHealth)
+	mux.Handle("GET /session", a.identified(http.HandlerFunc(a.handleSession)))
+	a.proxyRoutes(mux, services)
 	return mux
 }
 

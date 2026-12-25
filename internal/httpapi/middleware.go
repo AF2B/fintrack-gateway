@@ -23,10 +23,20 @@ const (
 // from there. So whatever replaces the request, as MaxBytesHandler and identify
 // do, stays outside observe.
 func (a *api) withMiddlewares(routes http.Handler) http.Handler {
-	handler := a.recoverPanics(routes)
+	handler := a.recoverPanics(a.refuseOtherSites(routes))
 	handler = a.observe(handler)
 	handler = http.MaxBytesHandler(handler, maxBodyBytes)
 	return a.identify(handler)
+}
+
+// refuseOtherSites stops another site from acting with the session of a person
+// that visits it. Reading is safe: no other site sees the answer.
+func (a *api) refuseOtherSites(next http.Handler) http.Handler {
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		a.writeProblem(w, r, crossOrigin)
+	}))
+	return protection.Handler(next)
 }
 
 // identify gives every request an ID, kept when the caller sends a valid one.

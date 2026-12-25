@@ -18,7 +18,8 @@ import (
 )
 
 const (
-	apiWriteTimeout = 15 * time.Second
+	// apiWriteTimeout leaves room for a report.
+	apiWriteTimeout = time.Minute
 	// adminWriteTimeout leaves room for a CPU profile, 30 s by default.
 	adminWriteTimeout = 2 * time.Minute
 )
@@ -55,9 +56,11 @@ func serve(
 	defer flushErrors()
 
 	metrics := telemetry.NewMetrics()
-	api := httpapi.New(httpapi.Dependencies{
+	api := httpapi.New(&httpapi.Dependencies{ //nolint:contextcheck // each request brings its own
 		Logger:   logger,
 		Observer: metrics,
+		Mode:     settings.identityMode,
+		Services: settings.services,
 	})
 
 	group, ctx := errgroup.WithContext(ctx)

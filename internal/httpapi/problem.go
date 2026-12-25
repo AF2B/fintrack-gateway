@@ -9,6 +9,7 @@ import (
 
 const (
 	contentTypeHeader  = "Content-Type"
+	jsonContentType    = "application/json"
 	problemContentType = "application/problem+json"
 )
 
@@ -20,7 +21,13 @@ type problem struct {
 	title  string
 }
 
-var internalError = problem{http.StatusInternalServerError, "internal_error", "Something went wrong"}
+var (
+	internalError      = problem{http.StatusInternalServerError, "internal_error", "Something went wrong"}
+	unauthenticated    = problem{http.StatusUnauthorized, "unauthenticated", "Nobody is signed in"}
+	crossOrigin        = problem{http.StatusForbidden, "cross_origin", "The request comes from another site"}
+	tooLarge           = problem{http.StatusRequestEntityTooLarge, "too_large", "The request is too large"}
+	serviceUnavailable = problem{http.StatusBadGateway, "service_unavailable", "A service does not answer"}
+)
 
 // problemBody is the RFC 9457 representation of a problem.
 type problemBody struct {
@@ -42,6 +49,16 @@ func (a *api) writeProblem(
 		Code:      cause.code,
 		RequestID: logging.RequestID(r.Context()),
 	})
+}
+
+func (a *api) writeJSON(
+	w http.ResponseWriter,
+	r *http.Request,
+	status int,
+	body any,
+) {
+	w.Header().Set(contentTypeHeader, jsonContentType)
+	a.writeBody(w, r, status, body)
 }
 
 func (a *api) writeBody(

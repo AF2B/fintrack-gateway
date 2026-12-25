@@ -7,6 +7,8 @@ import (
 
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/require"
+
+	"github.com/AF2B/fintrack-gateway/internal/identity"
 )
 
 func TestLoadUsesTheDefaults(t *testing.T) {
@@ -17,6 +19,7 @@ func TestLoadUsesTheDefaults(t *testing.T) {
 	require.Equal(t, "127.0.0.1:9090", settings.adminAddress)
 	require.Equal(t, logrus.InfoLevel, settings.logLevel)
 	require.Empty(t, settings.sentryDSN)
+	require.Equal(t, identity.Proxy, settings.identityMode, "serving anyone must be a choice")
 }
 
 func TestLoadPrefersTheEnvironmentOverTheFile(t *testing.T) {
@@ -35,9 +38,13 @@ func TestLoadPrefersTheEnvironmentOverTheFile(t *testing.T) {
 func TestLoadReportsEveryInvalidSetting(t *testing.T) {
 	t.Setenv("LISTEN_ADDRESS", "localhost")
 	t.Setenv("LOG_LEVEL", "loud")
+	t.Setenv("IDENTITY_MODE", "open")
+	t.Setenv("GOALS_URL", "goals")
 
 	_, err := readConfig("")
 
 	require.ErrorIs(t, err, errInvalidAddress)
 	require.ErrorIs(t, err, errInvalidLogLevel)
+	require.ErrorIs(t, err, identity.ErrUnknownMode)
+	require.ErrorIs(t, err, errInvalidURL)
 }

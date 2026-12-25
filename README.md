@@ -11,6 +11,26 @@ make run   # http://127.0.0.1:8080
 
 `make` lists every target; `make ci` is what the pipeline runs.
 
+Locally it serves one person without a login. Anywhere else it stands behind a
+login proxy (`IDENTITY_MODE=proxy`).
+
+## Rules
+
+- **Only the login proxy may reach the gateway**: it trusts the address in
+  `X-Forwarded-Email`.
+- A service learns the owner, a UUID derived from the address, and nothing else
+  about the person. Cookies and tokens stop here.
+- A request that changes something and comes from another site is refused.
+
+## Paths
+
+| Path | Service |
+|---|---|
+| `/months`, `/transactions`, `/categories`, `/installment-plans`, `/recurring`, `/archives` | [ledger](https://github.com/AF2B/fintrack-ledger) |
+| `/goals`, `/budgets` | [goals](https://github.com/AF2B/fintrack-goals) |
+| `/reports` | [reporting](https://github.com/AF2B/fintrack-reporting) |
+| `/session` | who is signed in |
+
 ## Versions
 
 Tags are `v1`, `v2`, `v3`... The implementation before `v2` was written in OCaml
