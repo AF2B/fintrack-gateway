@@ -46,7 +46,7 @@ func (a *api) proxyRoutes(mux *http.ServeMux, services Services) {
 		paths   []string
 	}{
 		{services.Ledger, []string{
-			"/months", "/transactions", "/categories", "/installment-plans", "/recurring", "/archives",
+			"/months", "/transactions", "/transfers", "/accounts", "/categories", "/installment-plans", "/recurring", "/archives",
 		}},
 		{services.Goals, []string{"/goals", "/budgets"}},
 		{services.Reporting, []string{"/reports"}},
