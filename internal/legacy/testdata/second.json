@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "exportadoEm": "2026-04-15",
+  "lancamentos": [
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000010",
+      "descricao": "Curso (3/3)",
+      "categoria": "educacao",
+      "tipo": "saida",
+      "valor": 33.335,
+      "data": "2026-04-10",
+      "nota": "à vista",
+      "parcelamentoId": "1b2c3d4e-0000-4000-8000-000000000050",
+      "parcelaAtual": 3,
+      "parcelasTotais": 3
+    },
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000011",
+      "descricao": "Ração \"premium\"",
+      "categoria": "custom-1b2c3d4e-0000-4000-8000-000000000001",
+      "tipo": "saida",
+      "valor": 89.9,
+      "data": "2026-04-02"
+    },
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000012",
+      "descricao": "Esquecido",
+      "categoria": "custom-1b2c3d4e-0000-4000-8000-000000000003",
+      "tipo": "saida",
+      "valor": 10,
+      "data": "2026-03-31"
+    },
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000013",
+      "descricao": "",
+      "categoria": "outro",
+      "tipo": "entrada",
+      "valor": 100,
+      "data": "2026-04-01"
+    },
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000014",
+      "descricao": "",
+      "categoria": "outro",
+      "tipo": "saida",
+      "valor": 0,
+      "data": "2026-04-15"
+    }
+  ],
+  "historicoArquivos": [
+    {
+      "nome": "2026-03.xlsx",
+      "origem": "fechamento-interno",
+      "importadoEm": "2026-04-01",
+      "resumo": {
+        "totalEntradas": 0,
+        "totalSaidas": 1500,
+        "saldo": -1500
+      },
+      "lancamentos": [
+        {
+          "id": "1b2c3d4e-0000-4000-8000-000000000020",
+          "descricao": "Aluguel de março",
+          "categoria": "moradia",
+          "tipo": "saida",
+          "valor": 1500,
+          "data": "2026-03-05"
+        }
+      ]
+    },
+    {
+      "nome": "banco.xlsx",
+      "importadoEm": "2026-04-02",
+      "resumo": {
+        "totalEntradas": 0,
+        "totalSaidas": 5.5,
+        "saldo": -5.5
+      },
+      "lancamentos": [
+        {
+          "id": "1b2c3d4e-0000-4000-8000-000000000010",
+          "descricao": "Antigo",
+          "categoria": "outro",
+          "tipo": "saida",
+          "valor": 5.5,
+          "data": "2025-12-31"
+        }
+      ]
+    }
+  ],
+  "orcamentosPorMes": {
+    "2026-04": {
+      "moradia": 450.5,
+      "lazer": 0
+    }
+  },
+  "recorrentesTemplates": [
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000030",
+      "descricao": "Internet",
+      "categoria": "moradia",
+      "tipo": "saida",
+      "valor": 120.0,
+      "dia": 5,
+      "criadoEm": "2026-01-05",
+      "ultimoMes": "2026-04"
+    }
+  ],
+  "customCategorias": [
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000001",
+      "label": "Pets",
+      "icon": "🐶"
+    },
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000002",
+      "label": "lazer",
+      "icon": "🎮"
+    }
+  ],
+  "metas": [
+    {
+      "id": "1b2c3d4e-0000-4000-8000-000000000040",
+      "nome": "Carro",
+      "tipo": "divida",
+      "valorAlvo": 1000,
+      "saldoAtual": 250.5,
+      "aporteMensal": 100,
+      "prazo": "2026-12",
+      "criadaEm": "2026-01-01"
+    }
+  ]
+}

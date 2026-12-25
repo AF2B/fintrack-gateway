@@ -1,0 +1,205 @@
+package legacy_test
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"github.com/stretchr/testify/require"
+
+	"github.com/AF2B/fintrack-domain/calendar"
+
+	"github.com/AF2B/fintrack-gateway/internal/backup"
+	"github.com/AF2B/fintrack-gateway/internal/legacy"
+)
+
+// content is what the tests look at in a converted backup.
+type content struct {
+	Categories []struct {
+		ID, Label string
+		Removed   bool
+	}
+	Recurring []struct {
+		Description string
+		Day         int
+		LastMonth   string `json:"last_month"`
+	}
+	Archives []struct {
+		ID, Name, Origin string
+		Month            *string
+		RegisteredOn     string `json:"registered_on"`
+	}
+	Transactions []entry
+	Goals        []struct {
+		Name, Kind, Deadline string
+		Target               int64  `json:"target_cents"`
+		Saved                int64  `json:"saved_cents"`
+		CreatedOn            string `json:"created_on"`
+	}
+	Budgets []struct {
+		Month, Category string
+		Limit           int64 `json:"limit_cents"`
+	}
+}
+
+type entry struct {
+	ID, Description, Category, Direction, Date, Note string
+
+	Amount      int64  `json:"amount_cents"`
+	ArchiveID   string `json:"archive_id"`
+	Installment *struct {
+		PlanID        string `json:"plan_id"`
+		Number, Count int
+	}
+}
+
+func TestBothFormatsGiveTheSameBackup(t *testing.T) {
+	first := convertFile(t, "testdata/first.edn")
+	second := convertFile(t, "testdata/second.json")
+
+	// What had no identifier, or a repeated one, gets a new one each time.
+	for _, converted := range []*content{first, second} {
+		for index := range converted.Archives {
+			for entryIndex := range converted.Transactions {
+				if converted.Transactions[entryIndex].ArchiveID == converted.Archives[index].ID {
+					converted.Transactions[entryIndex].ArchiveID = converted.Archives[index].Name
+				}
+			}
+			converted.Archives[index].ID = ""
+		}
+		for index := range converted.Transactions {
+			converted.Transactions[index].ID = ""
+		}
+	}
+	if diff := cmp.Diff(first, second); diff != "" {
+		t.Fatalf("formats differ (-edn +json):\n%s", diff)
+	}
+}
+
+func TestConvertKeepsEverything(t *testing.T) {
+	converted := convertFile(t, "testdata/first.edn")
+
+	require.Len(t, converted.Categories, 3)
+	require.Equal(t, "Pets", converted.Categories[0].Label)
+	require.Equal(t, "lazer (2)", converted.Categories[1].Label, "a label is only used once")
+	require.True(t, converted.Categories[2].Removed, "an entry still uses a deleted category")
+
+	require.Len(t, converted.Archives, 2)
+	closing, imported := converted.Archives[0], converted.Archives[1]
+	require.Equal(t, "2026-03", *closing.Month)
+	require.Equal(t, "fechamento", closing.Origin)
+	require.Equal(t, "importacao", imported.Origin)
+	require.Nil(t, imported.Month)
+
+	entries := make(map[string]entry, len(converted.Transactions))
+	ids := make(map[string]bool, len(converted.Transactions))
+	for _, item := range converted.Transactions {
+		entries[item.Description] = item
+		ids[item.ID] = true
+	}
+	require.Len(t, entries, 6)
+	require.Len(t, ids, 6, "a repeated identifier is replaced")
+	require.EqualValues(t, 3334, entries["Curso (3/3)"].Amount)
+	require.Equal(t, 3, entries["Curso (3/3)"].Installment.Number)
+	require.Equal(t, "custom-1b2c3d4e-0000-4000-8000-000000000001", entries["Ração \"premium\""].Category)
+	require.Equal(t, closing.ID, entries["Aluguel de março"].ArchiveID)
+	require.Equal(t, closing.ID, entries["Esquecido"].ArchiveID, "a closed month has no open entry")
+	require.Equal(t, imported.ID, entries["Antigo"].ArchiveID)
+	require.Equal(t, "entrada", entries["Sem descrição"].Direction)
+
+	require.Equal(t, 5, converted.Recurring[0].Day)
+	require.Equal(t, "2026-04", converted.Recurring[0].LastMonth)
+	require.Equal(t, "divida", converted.Goals[0].Kind)
+	require.EqualValues(t, 100_000, converted.Goals[0].Target)
+	require.Equal(t, "2026-12", converted.Goals[0].Deadline)
+	require.Len(t, converted.Budgets, 1)
+	require.EqualValues(t, 45_050, converted.Budgets[0].Limit)
+}
+
+func TestConvertCountsDrafts(t *testing.T) {
+	converted, err := legacy.Convert(readFile(t, "testdata/first.edn"), today(t))
+
+	require.NoError(t, err)
+	require.Equal(t, 1, converted.Skipped)
+}
+
+func TestConvertListsWhatItCannotRead(t *testing.T) {
+	_, err := legacy.Convert([]byte(`{
+		"schemaVersion": 1, "lancamentos": [{"valor": 1, "data": "ontem", "tipo": "saida"}],
+		"historicoArquivos": [], "recorrentesTemplates": [{"valor": "x"}], "customCategorias": [],
+		"metas": [{"valorAlvo": -1}], "orcamentosPorMes": {"abril": {}}
+	}`), today(t))
+
+	var refused *backup.RefusedError
+	require.ErrorAs(t, err, &refused)
+	require.Equal(t, []string{
+		"lancamentos[0]", "recorrentes-templates[0]", "metas[0]", "orcamentos-por-mes.abril",
+	}, refused.Fields)
+}
+
+func TestConvertRefusesOtherFiles(t *testing.T) {
+	for _, text := range []string{
+		"", "{", "[]", "{}", "{:schema-version 2}", `{"schemaVersion": 1}`, "{:a", `{:a "b`, "#",
+		strings.Repeat("[", 9000) + strings.Repeat("]", 9000), strings.Repeat("(", 9000),
+	} {
+		_, err := legacy.Convert([]byte(text), today(t))
+		require.ErrorIs(t, err, legacy.ErrNotLegacy, text)
+	}
+}
+
+// FuzzConvert proves that no file breaks the service, and that whatever is
+// accepted has only entries with a real amount.
+func FuzzConvert(f *testing.F) {
+	for _, path := range []string{"testdata/first.edn", "testdata/second.json"} {
+		seed, err := os.ReadFile(path)
+		if err != nil {
+			f.Fatal(err)
+		}
+		f.Add(seed)
+	}
+	f.Add([]byte(`#:a{:_/b [1 2.5M], "c" (nil)}`))
+	f.Fuzz(func(t *testing.T, file []byte) {
+		converted, err := legacy.Convert(file, today(t))
+		if err != nil {
+			return
+		}
+		entries := decode(t, converted).Transactions
+		for index := range entries {
+			item := &entries[index]
+			require.Positive(t, item.Amount)
+			require.NotEmpty(t, item.Description)
+			require.NotEmpty(t, item.Date)
+		}
+	})
+}
+
+func convertFile(t *testing.T, path string) *content {
+	t.Helper()
+	converted, err := legacy.Convert(readFile(t, path), today(t))
+	require.NoError(t, err)
+	return decode(t, converted)
+}
+
+func decode(t *testing.T, converted *legacy.Converted) *content {
+	t.Helper()
+	var decoded content
+	require.NoError(t, json.Unmarshal(converted.File.Ledger, &decoded))
+	require.NoError(t, json.Unmarshal(converted.File.Goals, &decoded))
+	return &decoded
+}
+
+func readFile(t *testing.T, path string) []byte {
+	t.Helper()
+	file, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return file
+}
+
+func today(t *testing.T) calendar.Date {
+	t.Helper()
+	date, err := calendar.ParseDate("2026-04-15")
+	require.NoError(t, err)
+	return date
+}

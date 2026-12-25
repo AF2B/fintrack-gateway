@@ -13,6 +13,7 @@ import (
 	"github.com/AF2B/fintrack-domain/calendar"
 
 	"github.com/AF2B/fintrack-gateway/internal/backup"
+	"github.com/AF2B/fintrack-gateway/internal/legacy"
 )
 
 // Backup gathers and puts back everything the platform keeps about an owner.
@@ -44,7 +45,7 @@ func (a *api) handleRestore(w http.ResponseWriter, r *http.Request) {
 		a.writeBackupError(w, r, err)
 		return
 	}
-	file, err := backup.Parse(content)
+	file, skipped, err := parseBackup(content, a.today())
 	if err != nil {
 		a.writeBackupError(w, r, err)
 		return
@@ -53,7 +54,23 @@ func (a *api) handleRestore(w http.ResponseWriter, r *http.Request) {
 		a.writeBackupError(w, r, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	a.writeJSON(w, r, http.StatusOK, struct {
+		// SkippedDrafts counts rows of an old file that never had an amount.
+		SkippedDrafts int `json:"skipped_drafts"`
+	}{skipped})
+}
+
+// parseBackup reads a file of the platform, or of an application before it.
+func parseBackup(content []byte, today calendar.Date) (file *backup.File, skipped int, err error) {
+	file, err = backup.Parse(content)
+	if err == nil {
+		return file, 0, nil
+	}
+	converted, err := legacy.Convert(content, today)
+	if err != nil {
+		return nil, 0, fmt.Errorf("convert old backup: %w", err)
+	}
+	return converted.File, converted.Skipped, nil
 }
 
 func (a *api) writeBackupError(w http.ResponseWriter, r *http.Request, cause error) {
@@ -64,7 +81,7 @@ func (a *api) writeBackupError(w http.ResponseWriter, r *http.Request, cause err
 	switch {
 	case errors.As(cause, &tooManyBytes):
 		a.writeProblem(w, r, tooLarge)
-	case errors.Is(cause, backup.ErrUnreadable):
+	case errors.Is(cause, legacy.ErrNotLegacy):
 		a.writeProblem(w, r, unreadableBackup)
 	case errors.As(cause, &refused):
 		a.writeProblem(w, r, invalidValue, refused.Fields...)

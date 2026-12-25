@@ -32,6 +32,18 @@ login proxy (`IDENTITY_MODE=proxy`).
 | `/session` | who is signed in |
 | `/backup` | everything the platform keeps about a person, in one file; a restore changes every service or none |
 
+## Old backups
+
+`PUT /backup` also reads the files of the two applications that kept everything
+in the browser. Every row with an amount is kept:
+
+- a row without an amount is a draft: it stays behind and is counted in the answer
+- a repeated category name gets a number, and a deleted one comes back as removed
+- an entry typed after its month was closed joins the closing
+- a description above 200 characters continues in the note
+
+A row that makes no sense refuses the whole file, and the answer names it.
+
 ## Versions
 
 Tags are `v1`, `v2`, `v3`... The implementation before `v2` was written in OCaml
