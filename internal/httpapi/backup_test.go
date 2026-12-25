@@ -16,6 +16,8 @@ import (
 
 const backupFile = `{"format":"fintrack-backup","version":2,"exported_on":"2026-04-15","ledger":{"a":1},"goals":{"b":2}}`
 
+const oldFile = `{"schemaVersion":1,"lancamentos":[{"valor":0,"data":"2026-04-01","tipo":"saida"}],"historicoArquivos":[],"orcamentosPorMes":{},"recorrentesTemplates":[],"customCategorias":[],"metas":[]}`
+
 // fakeBackup answers with one file and one error.
 type fakeBackup struct {
 	err      error
@@ -50,7 +52,8 @@ func TestRestoreBackup(t *testing.T) {
 		wantStatus int
 		want       string
 	}{
-		"accepted":   {backupFile, nil, http.StatusNoContent, ""},
+		"accepted":   {backupFile, nil, http.StatusOK, `{"skipped_drafts":0}`},
+		"old file":   {oldFile, nil, http.StatusOK, `{"skipped_drafts":1}`},
 		"unreadable": {"{}", nil, http.StatusBadRequest, "unreadable_backup"},
 		"refused": {
 			backupFile, &backup.RefusedError{Fields: []string{"ledger.archives[0]"}},
