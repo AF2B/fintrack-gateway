@@ -2,6 +2,8 @@ package httpapi_test
 
 import (
 	"bytes"
+	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -142,4 +144,20 @@ func TestTooLargeRequest(t *testing.T) {
 	response := newFixture(services).send(t, signedIn(t, http.MethodPost, "/archives", body))
 
 	require.Equal(t, http.StatusRequestEntityTooLarge, response.Code)
+}
+
+func TestClientThatLeftIsNotAFailure(t *testing.T) {
+	for path, route := range map[string]string{"/goals": "/goals", "/backup": "GET /backup"} {
+		t.Run(path, func(t *testing.T) {
+			fixture := newFixture()
+			fixture.backup.exportErr = fmt.Errorf("read ledger: %w", context.Canceled)
+			ctx, leave := context.WithCancel(t.Context())
+			leave()
+
+			fixture.send(t, signedIn(t, http.MethodGet, path, http.NoBody).WithContext(ctx))
+
+			require.Equal(t, []observation{{Route: route, Status: 499}}, fixture.observer.observations)
+			require.NotContains(t, fixture.logs.String(), `"level":"error"`)
+		})
+	}
 }

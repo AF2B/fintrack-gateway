@@ -1,7 +1,9 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/AF2B/fintrack-gateway/internal/logging"
@@ -11,6 +13,9 @@ const (
 	contentTypeHeader  = "Content-Type"
 	jsonContentType    = "application/json"
 	problemContentType = "application/problem+json"
+	// statusClientLeft is the one nginx records for the same case. Nobody reads
+	// the answer: it keeps the request out of the failures of the service.
+	statusClientLeft = 499
 )
 
 // problem is an error the client may see. The code is stable: clients compare
@@ -29,6 +34,7 @@ var (
 	unreadableBackup   = problem{http.StatusBadRequest, "unreadable_backup", "The file is not a backup this version can read"}
 	invalidValue       = problem{http.StatusUnprocessableEntity, "invalid_value", "Some values are not valid"}
 	serviceUnavailable = problem{http.StatusBadGateway, "service_unavailable", "A service does not answer"}
+	clientLeft         = problem{statusClientLeft, "client_left", "The client did not wait for the answer"}
 )
 
 // problemBody is the RFC 9457 representation of a problem.
@@ -77,4 +83,9 @@ func (a *api) writeBody(
 	if err := json.NewEncoder(w).Encode(body); err != nil {
 		a.logger.WithContext(r.Context()).WithError(err).Warn("response not written")
 	}
+}
+
+// hasLeft tells whether the request failed because the client gave up on it.
+func hasLeft(r *http.Request, cause error) bool {
+	return errors.Is(r.Context().Err(), context.Canceled) && errors.Is(cause, context.Canceled)
 }

@@ -85,6 +85,8 @@ func (a *api) writeBackupError(w http.ResponseWriter, r *http.Request, cause err
 		a.writeProblem(w, r, unreadableBackup)
 	case errors.As(cause, &refused):
 		a.writeProblem(w, r, invalidValue, refused.Fields...)
+	case hasLeft(r, cause):
+		a.writeProblem(w, r, clientLeft)
 	default:
 		a.logger.WithContext(r.Context()).WithError(cause).Error("backup failed")
 		a.writeProblem(w, r, serviceUnavailable)

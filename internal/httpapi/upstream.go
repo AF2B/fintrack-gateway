@@ -89,9 +89,8 @@ func (a *api) writeProxyError(w http.ResponseWriter, r *http.Request, cause erro
 	switch {
 	case errors.As(cause, &tooManyBytes):
 		a.writeProblem(w, r, tooLarge)
-	case errors.Is(cause, context.Canceled):
-		// The person left: there is nobody to answer.
-		w.WriteHeader(http.StatusBadGateway)
+	case hasLeft(r, cause):
+		a.writeProblem(w, r, clientLeft)
 	default:
 		a.logger.WithContext(r.Context()).WithError(cause).Error("service does not answer")
 		a.writeProblem(w, r, serviceUnavailable)
