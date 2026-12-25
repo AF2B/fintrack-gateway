@@ -54,6 +54,11 @@ const (
 	firstInstallment = 1
 )
 
+// oldBuiltins are the built-in categories of the two old applications.
+var oldBuiltins = [...]string{
+	"moradia", "alimentacao", "transporte", "saude", "educacao", "lazer", "assinatura", "outro",
+}
+
 // lists are the parts that every old backup has.
 var lists = [...]string{
 	"lancamentos", "historico-arquivos", "recorrentes-templates", "custom-categorias", "metas",
@@ -168,6 +173,11 @@ func (c *converter) convert(root *node) {
 
 func (c *converter) addCategories(items []node) {
 	for _, builtin := range category.Builtins() {
+		// The others came later. In an old file, their name belongs to a category
+		// that the person created, and it stays as it was.
+		if !slices.Contains(oldBuiltins[:], builtin.ID.String()) {
+			continue
+		}
 		c.categories[builtin.ID.String()] = builtin.ID
 		c.categories[strings.ToLower(builtin.Label)] = builtin.ID
 		c.labels[strings.ToLower(builtin.Label)] = true

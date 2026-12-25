@@ -156,12 +156,26 @@ func TestConvertListsWhatItCannotRead(t *testing.T) {
 	}, refused.Fields)
 }
 
+// "Salário" became a built-in category after the old files were written.
+func TestConvertKeepsTheNameOfACategoryThatIsBuiltinToday(t *testing.T) {
+	converted, err := legacy.Convert([]byte(`{
+		"schemaVersion": 1, "lancamentos": [], "historicoArquivos": [], "recorrentesTemplates": [],
+		"customCategorias": [{"id": "1b2c3d4e-0000-4000-8000-000000000001", "label": "Salário", "icon": "x"}],
+		"metas": [], "orcamentosPorMes": {}
+	}`), today(t))
+
+	require.NoError(t, err)
+	categories := decode(t, converted).Categories
+	require.Len(t, categories, 1)
+	require.Equal(t, "Salário", categories[0].Label)
+}
+
 func TestConvertAddsBudgetsOfTheSameCategory(t *testing.T) {
 	converted, err := legacy.Convert([]byte(`{
 		"schemaVersion": 1, "lancamentos": [], "historicoArquivos": [], "recorrentesTemplates": [],
 		"customCategorias": [], "metas": [], "orcamentosPorMes": {
 			"2026-05": {"moradia": 10},
-			"2026-04": {"viagens": 100, "presentes": 50.5, "outro": 1, "alimentacao": 7}
+			"2026-04": {"viagens": 100, "brindes": 50.5, "outro": 1, "alimentacao": 7}
 		}
 	}`), today(t))
 
