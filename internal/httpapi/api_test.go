@@ -42,6 +42,10 @@ func newFixture(services ...httpapi.Services) fixture {
 }
 
 func newFixtureIn(mode identity.Mode, services ...httpapi.Services) fixture {
+	return newFixtureOf(mode, identity.Families{}, services...)
+}
+
+func newFixtureOf(mode identity.Mode, families identity.Families, services ...httpapi.Services) fixture {
 	// Most tests reach no service.
 	services = append(services, unreachable())
 	logs := &bytes.Buffer{}
@@ -53,6 +57,7 @@ func newFixtureIn(mode identity.Mode, services ...httpapi.Services) fixture {
 			Logger:   logger,
 			Observer: observer,
 			Mode:     mode,
+			Families: families,
 			Services: services[0],
 			Backup:   keeper,
 			Today:    today,

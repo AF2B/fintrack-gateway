@@ -63,6 +63,7 @@ func serve(
 		Logger:   logger,
 		Observer: metrics,
 		Mode:     settings.identityMode,
+		Families: settings.families,
 		Services: settings.services,
 		Backup: backup.New(
 			backup.NewClient("ledger", settings.services.Ledger),

@@ -41,6 +41,7 @@ func TestLoadReportsEveryInvalidSetting(t *testing.T) {
 	t.Setenv("TIME_ZONE", "Mars/Base")
 	t.Setenv("IDENTITY_MODE", "open")
 	t.Setenv("GOALS_URL", "goals")
+	t.Setenv("FAMILIES", "ana@example.com")
 
 	_, err := readConfig("")
 
@@ -49,4 +50,5 @@ func TestLoadReportsEveryInvalidSetting(t *testing.T) {
 	require.ErrorIs(t, err, errInvalidTimeZone)
 	require.ErrorIs(t, err, identity.ErrUnknownMode)
 	require.ErrorIs(t, err, errInvalidURL)
+	require.ErrorIs(t, err, identity.ErrInvalidFamily)
 }

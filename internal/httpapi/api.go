@@ -22,11 +22,12 @@ type RequestObserver interface {
 	ObserveRequest(route string, status int, duration time.Duration)
 }
 
-// Dependencies holds what the API needs. Every field is required.
+// Dependencies holds what the API needs. Every field is required, except Families.
 type Dependencies struct {
 	Logger   *logrus.Logger
 	Observer RequestObserver
 	Mode     identity.Mode
+	Families identity.Families
 	Services Services
 	Backup   Backup
 	// Today returns the current day where the people live.
@@ -37,6 +38,7 @@ type api struct {
 	logger   *logrus.Logger
 	observer RequestObserver
 	mode     identity.Mode
+	families identity.Families
 	backup   Backup
 	today    func() calendar.Date
 }
@@ -47,6 +49,7 @@ func New(dependencies *Dependencies) http.Handler {
 		logger:   dependencies.Logger,
 		observer: dependencies.Observer,
 		mode:     dependencies.Mode,
+		families: dependencies.Families,
 		backup:   dependencies.Backup,
 		today:    dependencies.Today,
 	}

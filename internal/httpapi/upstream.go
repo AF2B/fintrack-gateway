@@ -116,7 +116,7 @@ func (a *api) identified(next http.Handler) http.Handler {
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), personKey{}, person)))
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), personKey{}, a.families.Join(person))))
 	})
 }
 
@@ -131,7 +131,10 @@ func personOf(ctx context.Context) identity.Person {
 
 // handleSession tells the web application who is signed in.
 func (a *api) handleSession(w http.ResponseWriter, r *http.Request) {
+	person := personOf(r.Context())
 	a.writeJSON(w, r, http.StatusOK, struct {
 		Email string `json:"email"`
-	}{personOf(r.Context()).Email})
+		// Shared tells that what one person changes, others see.
+		Shared bool `json:"shared"`
+	}{person.Email, person.Shared})
 }
