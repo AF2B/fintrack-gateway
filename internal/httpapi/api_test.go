@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/AF2B/fintrack-gateway/internal/httpapi"
+	"github.com/AF2B/fintrack-gateway/internal/identity"
 	"github.com/AF2B/fintrack-gateway/internal/logging"
 )
 
@@ -35,14 +36,18 @@ type fixture struct {
 	logs     *bytes.Buffer
 }
 
-func newFixture() fixture {
+func newFixture(services ...httpapi.Services) fixture {
+	// Most tests reach no service.
+	services = append(services, unreachable())
 	logs := &bytes.Buffer{}
 	logger := logging.New(logs, logrus.InfoLevel)
 	observer := &fakeObserver{}
 	return fixture{
-		handler: httpapi.New(httpapi.Dependencies{
+		handler: httpapi.New(&httpapi.Dependencies{
 			Logger:   logger,
 			Observer: observer,
+			Mode:     identity.Proxy,
+			Services: services[0],
 		}),
 		observer: observer,
 		logs:     logs,

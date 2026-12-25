@@ -4,15 +4,23 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/url"
 
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
+
+	"github.com/AF2B/fintrack-gateway/internal/httpapi"
+	"github.com/AF2B/fintrack-gateway/internal/identity"
 )
 
 // Setting names. The environment uses them in upper case: LISTEN_ADDRESS.
 const (
 	listenAddressKey = "listen_address"
 	adminAddressKey  = "admin_address"
+	identityModeKey  = "identity_mode"
+	ledgerURLKey     = "ledger_url"
+	goalsURLKey      = "goals_url"
+	reportingURLKey  = "reporting_url"
 	logLevelKey      = "log_level"
 	environmentKey   = "environment"
 	sentryDSNKey     = "sentry_dsn"
@@ -21,6 +29,9 @@ const (
 const (
 	defaultListenAddress = ":8080"
 	defaultAdminAddress  = "127.0.0.1:9090"
+	defaultLedgerURL     = "http://127.0.0.1:8081"
+	defaultGoalsURL      = "http://127.0.0.1:8082"
+	defaultReportingURL  = "http://127.0.0.1:8083"
 	defaultLogLevel      = "info"
 	defaultEnvironment   = "development"
 )
@@ -28,6 +39,7 @@ const (
 // Errors that [readConfig] reports, one per invalid setting.
 var (
 	errInvalidAddress  = errors.New("invalid address")
+	errInvalidURL      = errors.New("invalid URL")
 	errInvalidLogLevel = errors.New("invalid log level")
 )
 
@@ -35,6 +47,8 @@ var (
 type config struct {
 	listenAddress string // host:port of the public API
 	adminAddress  string // host:port of metrics and profiles: never public
+	identityMode  identity.Mode
+	services      httpapi.Services
 	environment   string // where the service runs, such as "production"
 	sentryDSN     string // empty turns the error reporting off
 	logLevel      logrus.Level
@@ -53,9 +67,15 @@ func readConfig(path string) (*config, error) {
 	}
 
 	level, levelErr := parseLogLevel(settings.GetString(logLevelKey))
+	mode, modeErr := identity.ParseMode(settings.GetString(identityModeKey))
+	ledgerURL, ledgerErr := parseURL(ledgerURLKey, settings.GetString(ledgerURLKey))
+	goalsURL, goalsErr := parseURL(goalsURLKey, settings.GetString(goalsURLKey))
+	reportingURL, reportingErr := parseURL(reportingURLKey, settings.GetString(reportingURLKey))
 	loaded := &config{
 		listenAddress: settings.GetString(listenAddressKey),
 		adminAddress:  settings.GetString(adminAddressKey),
+		identityMode:  mode,
+		services:      httpapi.Services{Ledger: ledgerURL, Goals: goalsURL, Reporting: reportingURL},
 		environment:   settings.GetString(environmentKey),
 		sentryDSN:     settings.GetString(sentryDSNKey),
 		logLevel:      level,
@@ -63,6 +83,10 @@ func readConfig(path string) (*config, error) {
 
 	err = errors.Join(
 		levelErr,
+		modeErr,
+		ledgerErr,
+		goalsErr,
+		reportingErr,
 		checkAddress(listenAddressKey, loaded.listenAddress),
 		checkAddress(adminAddressKey, loaded.adminAddress),
 	)
@@ -76,6 +100,10 @@ func readSettings(path string) (*viper.Viper, error) {
 	settings := viper.New()
 	settings.SetDefault(listenAddressKey, defaultListenAddress)
 	settings.SetDefault(adminAddressKey, defaultAdminAddress)
+	settings.SetDefault(identityModeKey, identity.Proxy.String())
+	settings.SetDefault(ledgerURLKey, defaultLedgerURL)
+	settings.SetDefault(goalsURLKey, defaultGoalsURL)
+	settings.SetDefault(reportingURLKey, defaultReportingURL)
 	settings.SetDefault(logLevelKey, defaultLogLevel)
 	settings.SetDefault(environmentKey, defaultEnvironment)
 	settings.AutomaticEnv()
@@ -96,6 +124,14 @@ func parseLogLevel(name string) (logrus.Level, error) {
 		return 0, fmt.Errorf("%w: %w", errInvalidLogLevel, err)
 	}
 	return level, nil
+}
+
+func parseURL(key, address string) (*url.URL, error) {
+	parsed, err := url.Parse(address)
+	if err != nil || parsed.Host == "" {
+		return nil, fmt.Errorf("%w: %s", errInvalidURL, key)
+	}
+	return parsed, nil
 }
 
 func checkAddress(key, address string) error {
