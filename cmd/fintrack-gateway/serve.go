@@ -11,6 +11,9 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/sync/errgroup"
 
+	"github.com/AF2B/fintrack-domain/calendar"
+
+	"github.com/AF2B/fintrack-gateway/internal/backup"
 	"github.com/AF2B/fintrack-gateway/internal/httpapi"
 	"github.com/AF2B/fintrack-gateway/internal/httpserver"
 	"github.com/AF2B/fintrack-gateway/internal/logging"
@@ -61,6 +64,13 @@ func serve(
 		Observer: metrics,
 		Mode:     settings.identityMode,
 		Services: settings.services,
+		Backup: backup.New(
+			backup.NewClient("ledger", settings.services.Ledger),
+			backup.NewClient("goals", settings.services.Goals),
+		),
+		Today: func() calendar.Date {
+			return calendar.DateOf(time.Now().In(settings.location))
+		},
 	})
 
 	group, ctx := errgroup.WithContext(ctx)

@@ -34,6 +34,7 @@ type fixture struct {
 	handler  http.Handler
 	observer *fakeObserver
 	logs     *bytes.Buffer
+	backup   *fakeBackup
 }
 
 func newFixture(services ...httpapi.Services) fixture {
@@ -42,15 +43,19 @@ func newFixture(services ...httpapi.Services) fixture {
 	logs := &bytes.Buffer{}
 	logger := logging.New(logs, logrus.InfoLevel)
 	observer := &fakeObserver{}
+	keeper := &fakeBackup{}
 	return fixture{
 		handler: httpapi.New(&httpapi.Dependencies{
 			Logger:   logger,
 			Observer: observer,
 			Mode:     identity.Proxy,
 			Services: services[0],
+			Backup:   keeper,
+			Today:    today,
 		}),
 		observer: observer,
 		logs:     logs,
+		backup:   keeper,
 	}
 }
 

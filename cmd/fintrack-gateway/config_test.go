@@ -38,6 +38,7 @@ func TestLoadPrefersTheEnvironmentOverTheFile(t *testing.T) {
 func TestLoadReportsEveryInvalidSetting(t *testing.T) {
 	t.Setenv("LISTEN_ADDRESS", "localhost")
 	t.Setenv("LOG_LEVEL", "loud")
+	t.Setenv("TIME_ZONE", "Mars/Base")
 	t.Setenv("IDENTITY_MODE", "open")
 	t.Setenv("GOALS_URL", "goals")
 
@@ -45,6 +46,7 @@ func TestLoadReportsEveryInvalidSetting(t *testing.T) {
 
 	require.ErrorIs(t, err, errInvalidAddress)
 	require.ErrorIs(t, err, errInvalidLogLevel)
+	require.ErrorIs(t, err, errInvalidTimeZone)
 	require.ErrorIs(t, err, identity.ErrUnknownMode)
 	require.ErrorIs(t, err, errInvalidURL)
 }

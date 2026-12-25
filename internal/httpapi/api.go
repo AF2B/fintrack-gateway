@@ -8,6 +8,8 @@ import (
 
 	"github.com/sirupsen/logrus"
 
+	"github.com/AF2B/fintrack-domain/calendar"
+
 	"github.com/AF2B/fintrack-gateway/internal/identity"
 )
 
@@ -26,12 +28,17 @@ type Dependencies struct {
 	Observer RequestObserver
 	Mode     identity.Mode
 	Services Services
+	Backup   Backup
+	// Today returns the current day where the people live.
+	Today func() calendar.Date
 }
 
 type api struct {
 	logger   *logrus.Logger
 	observer RequestObserver
 	mode     identity.Mode
+	backup   Backup
+	today    func() calendar.Date
 }
 
 // New builds the handler of the public API, middlewares included.
@@ -40,6 +47,8 @@ func New(dependencies *Dependencies) http.Handler {
 		logger:   dependencies.Logger,
 		observer: dependencies.Observer,
 		mode:     dependencies.Mode,
+		backup:   dependencies.Backup,
+		today:    dependencies.Today,
 	}
 	return service.withMiddlewares(service.routes(dependencies.Services))
 }
@@ -49,6 +58,7 @@ func (a *api) routes(services Services) http.Handler {
 	mux.HandleFunc("GET /healthz", a.handleHealth)
 	mux.HandleFunc("GET /readyz", a.handleHealth)
 	mux.Handle("GET /session", a.identified(http.HandlerFunc(a.handleSession)))
+	a.backupRoutes(mux)
 	a.proxyRoutes(mux, services)
 	return mux
 }

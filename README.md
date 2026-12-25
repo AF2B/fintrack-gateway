@@ -30,6 +30,7 @@ login proxy (`IDENTITY_MODE=proxy`).
 | `/goals`, `/budgets` | [goals](https://github.com/AF2B/fintrack-goals) |
 | `/reports` | [reporting](https://github.com/AF2B/fintrack-reporting) |
 | `/session` | who is signed in |
+| `/backup` | everything the platform keeps about a person, in one file; a restore changes every service or none |
 
 ## Versions
 
