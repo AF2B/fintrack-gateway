@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/AF2B/fintrack-gateway/internal/httpapi"
+	"github.com/AF2B/fintrack-gateway/internal/identity"
 )
 
 const email = "ana@example.com"
@@ -133,6 +134,20 @@ func TestAnotherSiteCannotAct(t *testing.T) {
 
 	require.Equal(t, http.StatusForbidden, response.Code)
 	require.Contains(t, response.Body.String(), "cross_origin")
+}
+
+// Without a login, a site that points its name at this machine would read everything.
+func TestAnotherNameCannotRead(t *testing.T) {
+	fixture := newFixtureIn(identity.Single)
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/session", http.NoBody)
+
+	request.Host = "localhost:8000"
+	require.Equal(t, http.StatusOK, fixture.send(t, request).Code)
+
+	request.Host = "evil.example:8000"
+	response := fixture.send(t, request)
+	require.Equal(t, http.StatusForbidden, response.Code)
+	require.Contains(t, response.Body.String(), "unknown_host")
 }
 
 func TestTooLargeRequest(t *testing.T) {

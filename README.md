@@ -11,7 +11,8 @@ make run   # http://127.0.0.1:8080
 
 `make` lists every target; `make ci` is what the pipeline runs.
 
-Locally it serves one person without a login. Anywhere else it stands behind a
+Locally it serves one person without a login, and answers only to `localhost` or
+to an IP address. Anywhere else it stands behind a
 login proxy (`IDENTITY_MODE=proxy`).
 
 ## Rules
