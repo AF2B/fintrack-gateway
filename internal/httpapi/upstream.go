@@ -34,6 +34,7 @@ type Services struct {
 	Ledger    *url.URL
 	Goals     *url.URL
 	Reporting *url.URL
+	Coupons   *url.URL
 }
 
 type personKey struct{}
@@ -50,6 +51,7 @@ func (a *api) proxyRoutes(mux *http.ServeMux, services Services) {
 		}},
 		{services.Goals, []string{"/goals", "/budgets"}},
 		{services.Reporting, []string{"/reports"}},
+		{services.Coupons, []string{"/coupons"}},
 	}
 	for _, route := range routes {
 		handler := a.identified(a.newProxy(route.service, transport))

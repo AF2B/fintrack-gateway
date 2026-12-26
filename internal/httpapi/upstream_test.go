@@ -23,7 +23,7 @@ const email = "ana@example.com"
 // unreachable points at a port where nothing listens.
 func unreachable() httpapi.Services {
 	nowhere := &url.URL{Scheme: "http", Host: "127.0.0.1:1"}
-	return httpapi.Services{Ledger: nowhere, Goals: nowhere, Reporting: nowhere}
+	return httpapi.Services{Ledger: nowhere, Goals: nowhere, Reporting: nowhere, Coupons: nowhere}
 }
 
 // startService answers every request with a name, and keeps the last request.
@@ -65,12 +65,14 @@ func TestEachPathReachesItsService(t *testing.T) {
 	ledger, _ := startService(t, "ledger")
 	goals, _ := startService(t, "goals")
 	reporting, _ := startService(t, "reporting")
-	fixture := newFixture(httpapi.Services{Ledger: ledger, Goals: goals, Reporting: reporting})
+	coupons, _ := startService(t, "coupons")
+	fixture := newFixture(httpapi.Services{Ledger: ledger, Goals: goals, Reporting: reporting, Coupons: coupons})
 
 	for path, want := range map[string]string{
 		"/transactions?month=2026-04": "ledger", "/months/2026-04/close": "ledger", "/archives": "ledger",
 		"/accounts": "ledger", "/accounts/1": "ledger", "/transfers": "ledger",
 		"/goals": "goals", "/budgets/2026-04/outro": "goals", "/reports/2026-04": "reporting",
+		"/coupons/link": "coupons",
 	} {
 		response := fixture.send(t, signedIn(t, http.MethodGet, path, http.NoBody))
 		require.Equal(t, http.StatusTeapot, response.Code, path)
@@ -127,7 +129,7 @@ func TestFamilyUsesTheSameOwner(t *testing.T) {
 	t.Cleanup(ledger.Close)
 	address, err := url.Parse(ledger.URL)
 	require.NoError(t, err)
-	fixture := newFixtureOf(identity.Proxy, families, httpapi.Services{Ledger: address, Goals: address, Reporting: address})
+	fixture := newFixtureOf(identity.Proxy, families, httpapi.Services{Ledger: address, Goals: address, Reporting: address, Coupons: address})
 
 	member := signedIn(t, http.MethodGet, "/transactions", http.NoBody)
 	require.Equal(t, http.StatusOK, fixture.send(t, member).Code)
