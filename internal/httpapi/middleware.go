@@ -25,8 +25,21 @@ const (
 func (a *api) withMiddlewares(routes http.Handler) http.Handler {
 	handler := a.recoverPanics(a.refuseOtherSites(routes))
 	handler = a.observe(handler)
-	handler = http.MaxBytesHandler(handler, maxBodyBytes)
+	handler = limitBody(handler)
 	return a.identify(handler)
+}
+
+// limitBody accepts a larger body only in a restore.
+func limitBody(next http.Handler) http.Handler {
+	common := http.MaxBytesHandler(next, maxBodyBytes)
+	backup := http.MaxBytesHandler(next, maxBackupBytes)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == backupPath {
+			backup.ServeHTTP(w, r)
+			return
+		}
+		common.ServeHTTP(w, r)
+	})
 }
 
 // refuseOtherSites stops another site from acting with the session of a person

@@ -23,8 +23,8 @@ type Backup interface {
 }
 
 func (a *api) backupRoutes(mux *http.ServeMux) {
-	mux.Handle("GET /backup", a.identified(http.HandlerFunc(a.handleExport)))
-	mux.Handle("PUT /backup", a.identified(http.HandlerFunc(a.handleRestore)))
+	mux.Handle("GET "+backupPath, a.identified(http.HandlerFunc(a.handleExport)))
+	mux.Handle("PUT "+backupPath, a.identified(http.HandlerFunc(a.handleRestore)))
 }
 
 func (a *api) handleExport(w http.ResponseWriter, r *http.Request) {

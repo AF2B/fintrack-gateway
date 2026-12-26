@@ -49,6 +49,18 @@ func TestExportBackup(t *testing.T) {
 	require.Contains(t, response.Header().Get("Content-Disposition"), "fintrack-backup-")
 }
 
+// Whatever was exported must come back, and the receipts alone may take 27 MB.
+func TestABackupMayBeLargerThanAnyOtherFile(t *testing.T) {
+	const largestFile, largestBackup = 32 << 20, 64 << 20
+	send := func(size int) int {
+		content := backupFile + strings.Repeat(" ", size-len(backupFile))
+		return newFixture().send(t, signedIn(t, http.MethodPut, "/backup", strings.NewReader(content))).Code
+	}
+
+	require.Equal(t, http.StatusOK, send(largestFile+1))
+	require.Equal(t, http.StatusRequestEntityTooLarge, send(largestBackup+1))
+}
+
 func TestRestoreBackup(t *testing.T) {
 	tests := map[string]struct {
 		content    string
