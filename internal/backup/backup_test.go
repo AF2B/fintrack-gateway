@@ -21,13 +21,17 @@ type fakeKeeper struct {
 	content   string
 	failCheck bool
 	failWrite bool
+	// loseAnswer changes the content once, and still fails.
+	loseAnswer bool
+	// onWrite runs before each change, when set.
+	onWrite func()
 }
 
 func (k *fakeKeeper) Read(context.Context, uuid.UUID) (json.RawMessage, error) {
 	return json.RawMessage(k.content), nil
 }
 
-func (k *fakeKeeper) Write(_ context.Context, _ uuid.UUID, content json.RawMessage, dryRun bool) error {
+func (k *fakeKeeper) Write(ctx context.Context, _ uuid.UUID, content json.RawMessage, dryRun bool) error {
 	switch {
 	case dryRun && k.failCheck:
 		return &backup.RefusedError{Service: "goals", Fields: []string{"goals.budgets[0]"}}
@@ -36,7 +40,17 @@ func (k *fakeKeeper) Write(_ context.Context, _ uuid.UUID, content json.RawMessa
 	case k.failWrite:
 		return errWrite
 	}
+	if k.onWrite != nil {
+		k.onWrite()
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	k.content = string(content)
+	if k.loseAnswer {
+		k.loseAnswer = false
+		return errWrite
+	}
 	return nil
 }
 
@@ -65,9 +79,10 @@ func TestRestoreChangesEverythingOrNothing(t *testing.T) {
 	tests := map[string]struct {
 		ledger, goals fakeKeeper
 	}{
-		"goals refuse the file":      {fakeKeeper{content: "old"}, fakeKeeper{content: "old", failCheck: true}},
-		"goals fail while restoring": {fakeKeeper{content: "old"}, fakeKeeper{content: "old", failWrite: true}},
-		"ledger fails":               {fakeKeeper{content: "old", failWrite: true}, fakeKeeper{content: "old"}},
+		"goals refuse the file":                 {fakeKeeper{content: "old"}, fakeKeeper{content: "old", failCheck: true}},
+		"goals fail while restoring":            {fakeKeeper{content: "old"}, fakeKeeper{content: "old", failWrite: true}},
+		"ledger changes and the answer is lost": {fakeKeeper{content: "old", loseAnswer: true}, fakeKeeper{content: "old"}},
+		"ledger fails":                          {fakeKeeper{content: "old", failWrite: true}, fakeKeeper{content: "old"}},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -76,6 +91,16 @@ func TestRestoreChangesEverythingOrNothing(t *testing.T) {
 			require.Equal(t, "old", test.goals.content)
 		})
 	}
+}
+
+func TestRestoreFinishesAfterThePersonLeaves(t *testing.T) {
+	ctx, leave := context.WithCancel(t.Context())
+	ledger, goals := &fakeKeeper{content: "old", onWrite: leave}, &fakeKeeper{content: "old"}
+	file := &backup.File{Ledger: json.RawMessage(`"new"`), Goals: json.RawMessage(`"new"`)}
+
+	require.NoError(t, backup.New(ledger, goals).Restore(ctx, uuid.New(), file))
+	require.Equal(t, `"new"`, ledger.content)
+	require.Equal(t, `"new"`, goals.content)
 }
 
 func TestParseRefusesOtherFiles(t *testing.T) {
