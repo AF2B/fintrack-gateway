@@ -51,6 +51,7 @@ flowchart TD
   path -->|entries and months| ledger[ledger]
   path -->|goals and budgets| goals[goals]
   path -->|reports| reporting[reporting]
+  path -->|fiscal coupons| coupons[coupons]
   path -->|session and backup| own[the gateway itself]
 ```
 
@@ -72,6 +73,7 @@ flowchart TD
 | `/months`, `/transactions`, `/transfers`, `/accounts`, `/categories`, `/installment-plans`, `/recurring`, `/archives` | [ledger](https://github.com/AF2B/fintrack-ledger) |
 | `/goals`, `/budgets` | [goals](https://github.com/AF2B/fintrack-goals) |
 | `/reports` | [reporting](https://github.com/AF2B/fintrack-reporting) |
+| `/coupons` | [coupons](https://github.com/AF2B/fintrack-coupons) |
 | `/session` | who is signed in, and whether other people share the same data |
 | `/backup` | everything the platform keeps about a person, in one file; a restore changes every service or none |
 

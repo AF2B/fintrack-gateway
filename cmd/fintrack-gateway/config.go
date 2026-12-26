@@ -23,6 +23,7 @@ const (
 	ledgerURLKey     = "ledger_url"
 	goalsURLKey      = "goals_url"
 	reportingURLKey  = "reporting_url"
+	couponsURLKey    = "coupons_url"
 	logLevelKey      = "log_level"
 	environmentKey   = "environment"
 	sentryDSNKey     = "sentry_dsn"
@@ -35,6 +36,7 @@ const (
 	defaultLedgerURL     = "http://127.0.0.1:8081"
 	defaultGoalsURL      = "http://127.0.0.1:8082"
 	defaultReportingURL  = "http://127.0.0.1:8083"
+	defaultCouponsURL    = "http://127.0.0.1:8084"
 	defaultLogLevel      = "info"
 	defaultEnvironment   = "development"
 	defaultTimeZone      = "America/Sao_Paulo"
@@ -79,17 +81,20 @@ func readConfig(path string) (*config, error) {
 	ledgerURL, ledgerErr := parseURL(ledgerURLKey, settings.GetString(ledgerURLKey))
 	goalsURL, goalsErr := parseURL(goalsURLKey, settings.GetString(goalsURLKey))
 	reportingURL, reportingErr := parseURL(reportingURLKey, settings.GetString(reportingURLKey))
+	couponsURL, couponsErr := parseURL(couponsURLKey, settings.GetString(couponsURLKey))
 	location, locationErr := parseTimeZone(settings.GetString(timeZoneKey))
 	loaded := &config{
 		listenAddress: settings.GetString(listenAddressKey),
 		adminAddress:  settings.GetString(adminAddressKey),
 		identityMode:  mode,
 		families:      families,
-		services:      httpapi.Services{Ledger: ledgerURL, Goals: goalsURL, Reporting: reportingURL},
-		environment:   settings.GetString(environmentKey),
-		sentryDSN:     settings.GetString(sentryDSNKey),
-		logLevel:      level,
-		location:      location,
+		services: httpapi.Services{
+			Ledger: ledgerURL, Goals: goalsURL, Reporting: reportingURL, Coupons: couponsURL,
+		},
+		environment: settings.GetString(environmentKey),
+		sentryDSN:   settings.GetString(sentryDSNKey),
+		logLevel:    level,
+		location:    location,
 	}
 
 	err = errors.Join(
@@ -100,6 +105,7 @@ func readConfig(path string) (*config, error) {
 		ledgerErr,
 		goalsErr,
 		reportingErr,
+		couponsErr,
 		checkAddress(listenAddressKey, loaded.listenAddress),
 		checkAddress(adminAddressKey, loaded.adminAddress),
 	)
@@ -117,6 +123,7 @@ func readSettings(path string) (*viper.Viper, error) {
 	settings.SetDefault(ledgerURLKey, defaultLedgerURL)
 	settings.SetDefault(goalsURLKey, defaultGoalsURL)
 	settings.SetDefault(reportingURLKey, defaultReportingURL)
+	settings.SetDefault(couponsURLKey, defaultCouponsURL)
 	settings.SetDefault(logLevelKey, defaultLogLevel)
 	settings.SetDefault(environmentKey, defaultEnvironment)
 	settings.SetDefault(timeZoneKey, defaultTimeZone)
