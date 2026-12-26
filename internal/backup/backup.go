@@ -3,6 +3,7 @@
 package backup
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -59,10 +60,19 @@ func Parse(content []byte) (*File, error) {
 	if err := json.Unmarshal(content, &file); err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnreadable, err)
 	}
-	if file.Format != Format || file.Version != Version || len(file.Ledger) == 0 || len(file.Goals) == 0 {
+	if file.Format != Format || file.Version != Version || !hasContent(file.Ledger) || !hasContent(file.Goals) {
 		return nil, ErrUnreadable
 	}
 	return &file, nil
+}
+
+// hasContent tells whether the part of a service is an object with something in it,
+// as every export writes, even for a person who has no data. A service would read an
+// empty one as an order to erase everything.
+func hasContent(part json.RawMessage) bool {
+	decoder := json.NewDecoder(bytes.NewReader(part))
+	first, err := decoder.Token()
+	return err == nil && first == json.Delim('{') && decoder.More()
 }
 
 // Export gathers the data of an owner.
