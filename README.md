@@ -3,6 +3,16 @@
 The front door of the FinTrack platform: it finds out who is asking and sends
 the request to the service that answers it. It keeps nothing.
 
+[![CI](https://github.com/AF2B/fintrack-gateway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/tag/AF2B/fintrack-gateway?label=version)](https://github.com/AF2B/fintrack-gateway/tags)
+
+- [Run](#run)
+- [Architecture](#architecture)
+- [Rules](#rules)
+- [Paths](#paths)
+- [Old backups](#old-backups)
+- [Versions](#versions)
+
 ## Run
 
 ```bash
