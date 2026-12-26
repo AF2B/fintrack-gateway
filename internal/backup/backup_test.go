@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"testing"
 
 	"github.com/google/uuid"
@@ -72,6 +73,20 @@ func TestRestoreBringsBackWhatWasExported(t *testing.T) {
 	require.NoError(t, keeper.Restore(t.Context(), uuid.New(), parsed))
 	require.JSONEq(t, `{"a":1}`, ledger.content)
 	require.JSONEq(t, `{"b":2}`, goals.content)
+}
+
+// A service reads an empty part as "this person has nothing", and erases everything.
+func TestParseRefusesAFileWithAnEmptyPart(t *testing.T) {
+	const file = `{"format":"fintrack-backup","version":2,"exported_on":"2026-04-15","ledger":%s,"goals":%s}`
+	const full = `{"a":[]}`
+	for _, empty := range []string{"null", "{}", " { } ", "[]", `""`, "0"} {
+		for _, content := range []string{fmt.Sprintf(file, empty, full), fmt.Sprintf(file, full, empty)} {
+			_, err := backup.Parse([]byte(content))
+			require.ErrorIs(t, err, backup.ErrUnreadable, content)
+		}
+	}
+	_, err := backup.Parse(fmt.Appendf(nil, file, full, full))
+	require.NoError(t, err)
 }
 
 func TestRestoreChangesEverythingOrNothing(t *testing.T) {
