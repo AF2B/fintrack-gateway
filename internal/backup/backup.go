@@ -83,8 +83,9 @@ func (b *Backup) Export(
 
 // Restore replaces the data of an owner in every service, or in none.
 //
-// Both services check the file before either one changes. If the second change
-// still fails, the first one is undone.
+// Both services check the file before either one changes. If a change still
+// fails, the ledger goes back to what it was. Once the changes start they go on
+// even when the person leaves: stopping halfway would mix two sets of data.
 func (b *Backup) Restore(
 	ctx context.Context,
 	owner uuid.UUID,
@@ -101,13 +102,16 @@ func (b *Backup) Restore(
 	if err != nil {
 		return fmt.Errorf("keep the current data: %w", err)
 	}
+	ctx = context.WithoutCancel(ctx)
 	if err := b.ledger.Write(ctx, owner, file.Ledger, false); err != nil {
-		return fmt.Errorf("restore ledger: %w", err)
+		if _, isRefused := errors.AsType[*RefusedError](err); isRefused {
+			return fmt.Errorf("restore ledger: %w", err)
+		}
+		// The change may be there, with only the answer lost.
+		return fmt.Errorf("restore ledger: %w", errors.Join(err, b.ledger.Write(ctx, owner, previous, false)))
 	}
 	if err := b.goals.Write(ctx, owner, file.Goals, false); err != nil {
-		// The person may have left, and the data must still go back.
-		undo := b.ledger.Write(context.WithoutCancel(ctx), owner, previous, false)
-		return fmt.Errorf("restore goals: %w", errors.Join(err, undo))
+		return fmt.Errorf("restore goals: %w", errors.Join(err, b.ledger.Write(ctx, owner, previous, false)))
 	}
 	return nil
 }
