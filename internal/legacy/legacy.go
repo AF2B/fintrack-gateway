@@ -47,6 +47,7 @@ const (
 	maxIconLength    = 16
 	maxGoalName      = 100
 	maxDescription   = 200
+	maxNote          = 1000
 	monthLength      = len("2006-01")
 	dateLength       = len("2006-01-02")
 	firstDay         = 1
@@ -481,17 +482,19 @@ func (c *converter) converted() (*Converted, error) {
 	}, nil
 }
 
-// describe returns the description and the note of an item. What does not fit in
-// the description moves to the note, so nothing is lost.
+// describe returns the description and the note of an item. A description that is too
+// long moves whole to the note, if both fit there.
 func describe(item *node) (description, note string) {
 	full := strings.TrimSpace(item.get("descricao").text)
-	note = strings.TrimSpace(item.get("nota").text)
+	note = shorten(strings.TrimSpace(item.get("nota").text), maxNote)
 	if full == "" {
 		return unnamed, note
 	}
 	description = shorten(full, maxDescription)
 	if description != full {
-		note = strings.TrimSpace(full + "\n" + note)
+		if both := strings.TrimSpace(full + "\n" + note); utf8.RuneCountInString(both) <= maxNote {
+			note = both
+		}
 	}
 	return description, note
 }

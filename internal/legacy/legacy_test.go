@@ -187,6 +187,25 @@ func TestConvertAddsBudgetsOfTheSameCategory(t *testing.T) {
 	require.Equal(t, "2026-05 moradia 1000", fmt.Sprint(budgets[2].Month, " ", budgets[2].Category, " ", budgets[2].Limit))
 }
 
+// The ledger refuses a longer note, and with it the whole file.
+func TestConvertKeepsTheNoteWithinItsLimit(t *testing.T) {
+	const limit = 1000
+	read := func(description, note string) entry {
+		file := fmt.Sprintf(`{"schemaVersion":1,"lancamentos":[{"descricao":%q,"nota":%q,"valor":1,`+
+			`"data":"2026-04-01","tipo":"saida"}],"historicoArquivos":[],"orcamentosPorMes":{},`+
+			`"recorrentesTemplates":[],"customCategorias":[],"metas":[]}`, description, note)
+		converted, err := legacy.Convert([]byte(file), today(t))
+		require.NoError(t, err)
+		return decode(t, converted).Transactions[0]
+	}
+	long := strings.Repeat("d", 300)
+
+	require.Equal(t, long+"\nx", read(long, "x").Note)
+	require.Equal(t, strings.Repeat("n", limit), read(long, strings.Repeat("n", limit)).Note,
+		"what the person wrote comes first")
+	require.Equal(t, strings.Repeat("ç", limit), read("a", strings.Repeat("ç", limit+1)).Note)
+}
+
 func TestConvertRefusesOtherFiles(t *testing.T) {
 	for _, text := range []string{
 		"", "{", "[]", "{}", "{:schema-version 2}", `{"schemaVersion": 1}`, "{:a", `{:a "b`, "#",
