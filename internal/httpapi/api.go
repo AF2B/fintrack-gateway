@@ -17,6 +17,13 @@ import (
 // limit for everything else.
 const maxBodyBytes = 32 << 20
 
+const (
+	backupPath = "/backup"
+	// maxBackupBytes is the largest answer that the gateway reads from a service when
+	// it exports.
+	maxBackupBytes = 64 << 20
+)
+
 // RequestObserver records the finished requests.
 type RequestObserver interface {
 	ObserveRequest(route string, status int, duration time.Duration)
