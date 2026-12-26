@@ -206,6 +206,21 @@ func TestConvertKeepsTheNoteWithinItsLimit(t *testing.T) {
 	require.Equal(t, strings.Repeat("ç", limit), read("a", strings.Repeat("ç", limit+1)).Note)
 }
 
+// The ledger refuses a larger count, and with it the whole file.
+func TestConvertKeepsAnEntryWithAnAbsurdPlan(t *testing.T) {
+	read := func(count string) entry {
+		file := `{"schemaVersion":1,"lancamentos":[{"descricao":"a","valor":1,"data":"2026-04-01","tipo":"saida",` +
+			`"parcelamento-id":"1b2c3d4e-0000-4000-8000-000000000001","parcela-atual":1,"parcelas-totais":` + count +
+			`}],"historicoArquivos":[],"orcamentosPorMes":{},"recorrentesTemplates":[],"customCategorias":[],"metas":[]}`
+		converted, err := legacy.Convert([]byte(file), today(t))
+		require.NoError(t, err)
+		return decode(t, converted).Transactions[0]
+	}
+
+	require.Equal(t, 2147483647, read("2147483647").Installment.Count)
+	require.Nil(t, read("2147483648").Installment)
+}
+
 func TestConvertRefusesOtherFiles(t *testing.T) {
 	for _, text := range []string{
 		"", "{", "[]", "{}", "{:schema-version 2}", `{"schemaVersion": 1}`, "{:a", `{:a "b`, "#",

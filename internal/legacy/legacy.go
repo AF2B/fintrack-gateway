@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -503,7 +504,8 @@ func installmentOf(item *node) *installment {
 	plan, exists := item.get("parcelamento-id").identifier()
 	number, numberErr := parseWhole(item.get("parcela-atual").text)
 	count, countErr := parseWhole(item.get("parcelas-totais").text)
-	if !exists || numberErr != nil || countErr != nil || number < firstInstallment || number > count {
+	if !exists || numberErr != nil || countErr != nil ||
+		number < firstInstallment || number > count || count > math.MaxInt32 { // what the ledger keeps
 		return nil
 	}
 	return &installment{PlanID: plan, Number: number, Count: count}
