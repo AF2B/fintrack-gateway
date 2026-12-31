@@ -20,15 +20,18 @@ import Control.Monad (guard, void)
 import Control.Monad.Except (catchError, liftEither, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ask)
-import Data.Aeson (Value (..), encode, object, withObject, (.:), (.=))
-import Data.Aeson qualified as Json
-import Data.Aeson.KeyMap qualified as KeyMap
+import Data.Aeson (ToJSON, decode, decodeStrict, encode, withObject, (.:), (.=))
 import Data.Aeson.Types (parseMaybe)
 import Data.ByteString (ByteString)
+import Data.ByteString.Builder (Builder, byteString, lazyByteString, toLazyByteString)
 import Data.ByteString.Lazy (LazyByteString)
+import Data.ByteString.Lazy qualified as LazyBytes
+import Data.List (intersperse)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import FinTrack.Calendar (Date)
+import FinTrack.Gateway.Backup.Content (Content)
+import FinTrack.Gateway.Backup.Content qualified as Content
 import FinTrack.Service.Client (Client)
 import FinTrack.Service.Client qualified as Client
 import FinTrack.Service.Http.Action (Action)
@@ -40,8 +43,8 @@ import Network.HTTP.Types (methodPut, status204, status400, status422, statusCod
 
 -- | The parts of a backup. The gateway does not look inside them.
 data Backup = Backup
-  { ledger :: Value
-  , goals :: Value
+  { ledger :: Content
+  , goals :: Content
   }
   deriving stock (Eq, Show)
 
@@ -53,24 +56,15 @@ format = "fintrack-backup"
 version :: Int
 version = 2
 
--- | Reads a file of this platform.
+-- | Reads a file of this platform. Every export has something in each part, even for a
+-- person without any data: a service would read an empty one as an order to erase everything.
 parse :: ByteString -> Maybe Backup
-parse content = do
-  file <- Json.decodeStrict content
-  (found, ledger, goals) <- parseMaybe parts file
-  guard (found == (format, version) && all hasContent [ledger, goals])
-  pure Backup{ledger, goals}
- where
-  parts = withObject "backup" $ \fields -> do
-    found <- (,) <$> fields .: "format" <*> fields .: "version"
-    (found,,) <$> fields .: "ledger" <*> fields .: "goals"
-
--- | Every export has something in each part, even for a person without any data. A service
--- would read an empty one as an order to erase everything.
-hasContent :: Value -> Bool
-hasContent = \case
-  Object fields -> not (KeyMap.null fields)
-  _ -> False
+parse file = do
+  members <- Content.membersOf file
+  let member name = lookup name members
+  found <- (,) <$> (member "format" >>= decodeStrict) <*> (member "version" >>= decodeStrict)
+  guard (found == (format, version))
+  Backup <$> (member "ledger" >>= Content.fromBytes) <*> (member "goals" >>= Content.fromBytes)
 
 -- | Writes the file that 'parse' reads.
 render
@@ -79,22 +73,27 @@ render
   -> Backup
   -> LazyByteString
 render exportedOn backup =
-  encode $
-    object
-      [ "format" .= format
-      , "version" .= version
-      , "exported_on" .= exportedOn
-      , "ledger" .= backup.ledger
-      , "goals" .= backup.goals
-      ]
+  toLazyByteString ("{" <> mconcat (intersperse "," members) <> "}")
+ where
+  members =
+    [ member "format" (json format)
+    , member "version" (json version)
+    , member "exported_on" (json exportedOn)
+    , member "ledger" (byteString (Content.bytesOf backup.ledger))
+    , member "goals" (byteString (Content.bytesOf backup.goals))
+    ]
+  member :: Text -> Builder -> Builder
+  member name value = json name <> ":" <> value
+  json :: (ToJSON a) => a -> Builder
+  json = lazyByteString . encode
 
 -- | A service that keeps part of the data of a person.
 data Keeper = Keeper
-  { current :: Action Value
+  { current :: Action Content
   -- ^ everything that it keeps
-  , check :: Value -> Action ()
+  , check :: Content -> Action ()
   -- ^ refuses what it would not accept, and changes nothing
-  , replace :: Value -> Action ()
+  , replace :: Content -> Action ()
   -- ^ puts something in the place of everything that it keeps
   }
 
@@ -107,22 +106,29 @@ keeper
   -> Keeper
 keeper name client owner =
   Keeper
-    { current = Client.get client owner path []
+    { current
     , check = send "true"
     , replace = send "false"
     }
  where
   path = "/backup"
+  -- An answer that was cut would become a backup that nobody can restore.
+  current = do
+    answer <- LazyBytes.toStrict <$> Client.send client owner path [] id
+    maybe
+      (Client.unusable client path ("error" .= ("the answer is not whole" :: Text)))
+      pure
+      (Content.fromBytes answer)
   send dryRun content = do
     (status, answer) <-
       Client.exchange client owner path [("dry_run", dryRun)] $ \request ->
-        request{method = methodPut, requestBody = RequestBodyLBS (encode content)}
+        request{method = methodPut, requestBody = RequestBodyBS (Content.bytesOf content)}
     if
       | status == status204 -> pure ()
       | status `elem` [status400, status422] -> Action.refuseWith (invalidFields (refusedBy answer))
       | otherwise -> Client.unusable client path ("status" .= statusCode status)
   -- Without fields, the whole part is what is wrong.
-  refusedBy answer = case fromMaybe [] (Json.decode answer >>= parseMaybe (withObject "problem" (.: "fields"))) of
+  refusedBy answer = case fromMaybe [] (decode answer >>= parseMaybe (withObject "problem" (.: "fields"))) of
     [] -> [name]
     fields -> map ((name <> ".") <>) fields
 

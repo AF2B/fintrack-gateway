@@ -173,6 +173,9 @@ backups =
         content <- jsonOf (pure reply) :: IO Value
         content ./ "ledger.a" @?= Number 1
         content ./ "exported_on" @?= String "2026-04-15"
+    , testCase "a part that is cut never becomes a file" $
+        withGateway (always status200 "{\"a\":[1,2") $ \gateway ->
+          expect 502 (asking gateway "GET" "/backup" "")
     , testCase "a file of the platform" $ restoring keeping platformFile 200 "{\"skipped_drafts\":0}"
     , testCase "a file of an old application" $ restoring keeping oldFile 200 "{\"skipped_drafts\":1}"
     , testCase "any other file" $ restoring keeping "{}" 400 "unreadable_backup"

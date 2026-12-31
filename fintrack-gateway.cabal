@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               fintrack-gateway
-version:            15
+version:            16
 synopsis:           The front door of FinTrack
 license:            MIT
 license-file:       LICENSE
@@ -30,6 +30,7 @@ library
   exposed-modules:
     FinTrack.Gateway
     FinTrack.Gateway.Backup
+    FinTrack.Gateway.Backup.Content
     FinTrack.Gateway.Door
     FinTrack.Gateway.Forward
     FinTrack.Gateway.Legacy
@@ -45,8 +46,8 @@ library
     , bytestring        ^>=0.12
     , case-insensitive  ^>=1.2
     , containers        ^>=0.7
-    , fintrack-domain   ^>=10.0
-    , fintrack-service  ^>=10.0
+    , fintrack-domain   ^>=12.0
+    , fintrack-service  ^>=12.0
     , http-client       ^>=0.7
     , http-types        ^>=0.12
     , iproute           ^>=1.7
@@ -67,7 +68,7 @@ executable fintrack-gateway
   ghc-options:     -threaded -rtsopts "-with-rtsopts=-N -T -K256m"
   build-depends:
     , fintrack-gateway
-    , fintrack-service  ^>=10.0
+    , fintrack-service  ^>=12.0
     , text              ^>=2.1
 
 test-suite fintrack-gateway-test
@@ -77,6 +78,7 @@ test-suite fintrack-gateway-test
   main-is:        Main.hs
   ghc-options:    -threaded -with-rtsopts=-N
   other-modules:
+    FinTrack.Gateway.Backup.ContentTest
     FinTrack.Gateway.BackupTest
     FinTrack.Gateway.DoorTest
     FinTrack.Gateway.EdnTest
