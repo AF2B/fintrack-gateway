@@ -2,6 +2,10 @@
 
 What each version brought. The newest one comes first.
 
+## v15 (2026-12-31)
+
+- The platform can put the site in front of the gateway, inside of the same program
+
 ## v14 (2026-12-31)
 
 - The front door is written in Haskell, with the same routes, the same owners and the same backups
