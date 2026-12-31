@@ -1,9 +1,12 @@
 # fintrack-gateway
 
 The front door of the FinTrack platform: it finds out who is asking and sends
-the request to the service that answers it. It keeps nothing.
+the request to the service that answers it. It keeps nothing. Haskell.
 
-[![CI](https://github.com/AF2B/fintrack-gateway/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/ci.yml)
+[![Quality](https://github.com/AF2B/fintrack-gateway/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/quality.yml)
+[![Tests](https://github.com/AF2B/fintrack-gateway/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/test.yml)
+[![Documentation](https://github.com/AF2B/fintrack-gateway/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/docs.yml)
+[![Security](https://github.com/AF2B/fintrack-gateway/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/security.yml)
 [![Version](https://img.shields.io/github/v/tag/AF2B/fintrack-gateway?label=version)](https://github.com/AF2B/fintrack-gateway/tags)
 
 - [Run](#run)
@@ -11,6 +14,7 @@ the request to the service that answers it. It keeps nothing.
 - [Rules](#rules)
 - [Paths](#paths)
 - [Old backups](#old-backups)
+- [Development](#development)
 - [Versions](#versions)
 
 ## Run
@@ -19,26 +23,34 @@ the request to the service that answers it. It keeps nothing.
 make run   # http://127.0.0.1:8080
 ```
 
-`make` lists every target; `make ci` is what the pipeline runs.
+`make` lists every target.
 
 Locally it serves one person without a login, and answers only to `localhost` or
 to an IP address. Anywhere else it stands behind a
 login proxy (`IDENTITY_MODE=proxy`).
 
+| Setting | What it is | Default |
+|---|---|---|
+| `IDENTITY_MODE` | `proxy` trusts the login proxy; `single` serves one person | `proxy` |
+| `FAMILIES` | who shares the same data | nobody |
+| `LEDGER_URL`, `GOALS_URL`, `REPORTING_URL`, `COUPONS_URL` | the services | `http://127.0.0.1:8081` to `:8084` |
+| `LISTEN_ADDRESS` | where it answers | `:8080` |
+| `ADMIN_ADDRESS` | where the metrics are | `127.0.0.1:9090` |
+| `TIME_ZONE` | the zone that says which day is today | `America/Sao_Paulo` |
+| `LOG_LEVEL` | `debug`, `info`, `warning` or `error` | `info` |
+
 ## Architecture
 
-An arrow means "imports". Nothing here has a database. The packages of support
-(`httpserver`, `logging` and `telemetry`) are left out.
+An arrow means "imports". Nothing here has a database.
 
 ```mermaid
 flowchart TD
-  cmd["cmd<br/>settings and start"] --> httpapi["httpapi<br/>routes, proxy and answers"]
-  cmd --> identity["identity<br/>who is asking"]
-  cmd --> backup["backup<br/>joins and restores the parts"]
-  httpapi --> identity
-  httpapi --> backup
-  httpapi --> legacy["legacy<br/>files of the old applications"]
-  legacy --> backup
+  main["FinTrack.Gateway<br/>settings and start"] --> door["Door<br/>who may pass, and where to"]
+  door --> person["Person<br/>who is asking"]
+  door --> forward["Forward<br/>sends to a service"]
+  door --> own["Own<br/>session and backup"]
+  own --> backup["Backup<br/>joins and restores the parts"]
+  own --> legacy["Legacy<br/>files of the old applications"]
   legacy --> domain["fintrack-domain<br/>money and dates"]
 ```
 
@@ -75,6 +87,7 @@ flowchart TD
   separated by commas and the holder first. Everyone else sees the data of the holder
   in place of their own, which stays kept. Only who runs the platform decides it.
 - A request that changes something and comes from another site is refused.
+- A request has at most 32 MB, and a backup 64 MB.
 
 ## Paths
 
@@ -99,7 +112,27 @@ in the browser. Every row with an amount is kept:
 
 A row that makes no sense refuses the whole file, and the answer names it.
 
+## Development
+
+It needs GHC 9.12.4 and cabal 3.16 ([ghcup](https://www.haskell.org/ghcup/)),
+`fourmolu`, `hlint`, Docker and the library of PostgreSQL (`libpq-dev` on Ubuntu,
+`postgresql-libs` on Arch).
+
+Run `make` to list the targets. `make ci` runs what the pipelines run.
+
+| Pipeline | What it does |
+|---|---|
+| [Quality](.github/workflows/quality.yml) | format and lint |
+| [Tests](.github/workflows/test.yml) | build without warnings and every test |
+| [Documentation](.github/workflows/docs.yml) | reference of every public name, and links |
+| [Security](.github/workflows/security.yml) | secrets in the history and known vulnerabilities |
+
+They are written once, in [`fintrack`](https://github.com/AF2B/fintrack/tree/main/.github/workflows).
+The same repository builds the image and the final program, which has every service inside.
+
 ## Versions
 
-Tags are `v1`, `v2`, `v3`... The implementation before `v2` was written in OCaml
-and lives on [GitLab](https://gitlab.com/andre.borbaaf2b/fintrack-gateway).
+Tags are `v1`, `v2`, `v3`... The [changelog](CHANGELOG.md) says what each one
+brought. The implementation before `v2` was written in OCaml and lives on
+[GitLab](https://gitlab.com/andre.borbaaf2b/fintrack-gateway); the one from `v2` to `v13`
+was written in Go.
