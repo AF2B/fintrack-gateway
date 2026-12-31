@@ -2,6 +2,7 @@
 -- service that answers it. It keeps nothing.
 module FinTrack.Gateway
   ( program
+  , programInside
   )
 where
 
@@ -17,17 +18,26 @@ import FinTrack.Service.Http (Service (..))
 import FinTrack.Service.Program (Program (..), serve)
 import FinTrack.Service.Settings (Settings)
 import FinTrack.Service.Settings qualified as Settings
+import Network.Wai (Middleware)
 
 -- | The service as a program.
 program
   :: Text
   -- ^ the version
   -> Program
-program version =
+program = programInside id
+
+-- | The service inside of something that answers a part of the requests, such as the site.
+programInside
+  :: Middleware
+  -> Text
+  -- ^ the version
+  -> Program
+programInside surroundings version =
   Program
     { name = "gateway"
     , summary = "The front door of the platform"
-    , commands = [serve (answerRequests version)]
+    , commands = [serve (answerRequests surroundings version)]
     }
 
 data GatewaySettings = GatewaySettings
@@ -53,14 +63,14 @@ servicesSettings =
     <*> Settings.withDefault "REPORTING_URL" "http://127.0.0.1:8083" Settings.url
     <*> Settings.withDefault "COUPONS_URL" "http://127.0.0.1:8084" Settings.url
 
-answerRequests :: Text -> IO ()
-answerRequests version = do
+answerRequests :: Middleware -> Text -> IO ()
+answerRequests surroundings version = do
   chosen <- Settings.load settings
   ledger <- Client.new backupSeconds chosen.services.ledger serviceUnavailable
   goals <- Client.new backupSeconds chosen.services.goals serviceUnavailable
   start version timeLimit chosen.common $ \service -> do
     forwarder <- newForwarder service.logger
-    pure . door service $
+    pure . surroundings . door service $
       Door
         { mode = chosen.mode
         , families = chosen.families

@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               fintrack-gateway
-version:            14
+version:            15
 synopsis:           The front door of FinTrack
 license:            MIT
 license-file:       LICENSE
