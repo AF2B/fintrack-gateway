@@ -2,6 +2,13 @@
 
 What each version brought. The newest one comes first.
 
+## v16 (2026-12-31)
+
+- A restore takes a fraction of the memory: a file of 60 MB used 1.7 GB, and stopped the gateway of a cluster
+- A backup is never delivered when the answer of a service was cut
+- A file above the limit is always answered with its reason
+- A program that cannot start tells the reason in one line
+
 ## v15 (2026-12-31)
 
 - The platform can put the site in front of the gateway, inside of the same program

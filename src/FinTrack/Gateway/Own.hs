@@ -15,6 +15,7 @@ import FinTrack.Calendar (Date)
 import FinTrack.Calendar qualified as Calendar
 import FinTrack.Gateway.Backup (Backup (..), Keeper)
 import FinTrack.Gateway.Backup qualified as Backup
+import FinTrack.Gateway.Backup.Content qualified as Content
 import FinTrack.Gateway.Legacy (Converted (..), Rejection (..))
 import FinTrack.Gateway.Legacy qualified as Legacy
 import FinTrack.Gateway.Person (Person (..))
@@ -97,7 +98,10 @@ readBackup content today = case Backup.parse content of
   Nothing -> do
     seed <- liftIO Identifier.new
     converted <- Legacy.convert seed today content `Action.orRefuse` explain
-    pure (Backup{ledger = converted.ledger, goals = converted.goals}, converted.skipped)
+    pure
+      ( Backup{ledger = Content.fromValue converted.ledger, goals = Content.fromValue converted.goals}
+      , converted.skipped
+      )
  where
   explain = \case
     NotLegacy -> failure unreadableBackup

@@ -11,6 +11,8 @@ import Data.IORef (IORef, newIORef, readIORef, writeIORef)
 import Data.Maybe (isJust)
 import FinTrack.Calendar qualified as Calendar
 import FinTrack.Gateway.Backup
+import FinTrack.Gateway.Backup.Content (Content)
+import FinTrack.Gateway.Backup.Content qualified as Content
 import FinTrack.Service.Http.Action (Action, Context (..))
 import FinTrack.Service.Http.Action qualified as Action
 import FinTrack.Service.Log qualified as Log
@@ -78,7 +80,7 @@ data Behavior
 
 -- | A service that keeps a single value.
 data Part = Part
-  { content :: IORef Value
+  { content :: IORef Content
   , behavior :: IORef Behavior
   }
 
@@ -129,6 +131,6 @@ abandoned = do
 run :: Action a -> IO (Either Failure a)
 run = Action.run Context{requestId = "", logger = Log.silent}
 
-old, new :: Value
-old = object ["content" .= String "old"]
-new = object ["content" .= String "new"]
+old, new :: Content
+old = Content.fromValue (object ["content" .= String "old"])
+new = Content.fromValue (object ["content" .= String "new"])
