@@ -1,6 +1,6 @@
 name: Tests
 
-# A build without any warning, and every test.
+# Every test. None of them leaves the machine.
 
 on:
   pull_request:
@@ -16,4 +16,4 @@ concurrency:
 
 jobs:
   test:
-    uses: AF2B/fintrack/.github/workflows/shared-haskell-test.yml@main
+    uses: AF2B/fintrack/.github/workflows/shared-clojure-test.yml@main
