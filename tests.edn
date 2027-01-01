@@ -1,0 +1,11 @@
+;; Every test is a unit test: none of them needs another service.
+#kaocha/v1
+ {:tests    [{:id         :unit
+              :test-paths ["test"]}]
+
+  :plugins  [:kaocha.plugin/randomize
+             :kaocha.plugin/filter
+             :kaocha.plugin/capture-output
+             :kaocha.plugin/profiling]
+
+  :reporter [kaocha.report/documentation]}

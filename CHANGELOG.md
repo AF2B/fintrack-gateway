@@ -2,6 +2,12 @@
 
 What each version brought. The newest one comes first.
 
+## v17 (2027-01-01)
+
+- The service is written in Clojure, over the Borba framework, with the same paths, rules and files of backup
+- A path and a setting are data, in one file
+- A file of an old application above 16 MB is refused: no browser kept that much, and it would take too much memory
+
 ## v16 (2026-12-31)
 
 - A restore takes a third of the memory: a file of 55 MB used 790 MB, more than the gateway has in a cluster, and now uses 267 MB

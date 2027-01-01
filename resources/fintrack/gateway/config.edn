@@ -1,0 +1,47 @@
+;; What the gateway has besides what every service has: see
+;; fintrack/service/base.edn in fintrack-domain.
+{:service/namespaces
+ [fintrack.gateway.door
+  fintrack.gateway.forward
+  fintrack.gateway.own]
+
+ :ig/system
+ {:fintrack.gateway/people
+  {:mode     #setting [:text "IDENTITY_MODE" "proxy"]
+   :families #setting [:text "FAMILIES" ""]}
+
+  :fintrack.gateway/forwarder
+  {:ledger    #setting [:service "LEDGER_URL" "http://127.0.0.1:8081"]
+   :goals     #setting [:service "GOALS_URL" "http://127.0.0.1:8082"]
+   :reporting #setting [:service "REPORTING_URL" "http://127.0.0.1:8083"]
+   :coupons   #setting [:service "COUPONS_URL" "http://127.0.0.1:8084"]}
+
+  :fintrack.gateway/keepers
+  {:ledger #setting [:service "LEDGER_URL" "http://127.0.0.1:8081"]
+   :goals  #setting [:service "GOALS_URL" "http://127.0.0.1:8082"]}
+
+  ;; A restore makes five requests, one after the other.
+  :service/components {:people        #ig/ref :fintrack.gateway/people
+                       :forwarder     #ig/ref :fintrack.gateway/forwarder
+                       :keepers       #ig/ref :fintrack.gateway/keepers
+                       :time-limit-ms 80000}
+
+  [:fintrack/public :server/http]
+  {:host #setting [:host "LISTEN_ADDRESS" ":8080"]
+   :port #setting [:port "LISTEN_ADDRESS" ":8080"]}
+
+  [:fintrack/admin :server/http]
+  {:host #setting [:host "ADMIN_ADDRESS" "127.0.0.1:9090"]
+   :port #setting [:port "ADMIN_ADDRESS" "127.0.0.1:9090"]}
+
+  ;; Every path that starts with one of these goes to the service, whatever the
+  ;; method is.
+  :fintrack.gateway/forwarded-routes
+  {:ledger    ["months" "transactions" "transfers" "accounts" "categories"
+               "installment-plans" "recurring" "archives"]
+   :goals     ["goals" "budgets"]
+   :reporting ["reports"]
+   :coupons   ["coupons"]}
+
+  :http/routes
+  {:routes #ig/ref :fintrack.gateway/forwarded-routes}}}

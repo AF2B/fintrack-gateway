@@ -1,7 +1,8 @@
 # fintrack-gateway
 
 The front door of the FinTrack platform: it finds out who is asking and sends
-the request to the service that answers it. It keeps nothing. Haskell.
+the request to the service that answers it. It keeps nothing. Clojure, over the
+[Borba framework](https://github.com/AF2B/be-boilerplate).
 
 [![Quality](https://github.com/AF2B/fintrack-gateway/actions/workflows/quality.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/quality.yml)
 [![Tests](https://github.com/AF2B/fintrack-gateway/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/AF2B/fintrack-gateway/actions/workflows/test.yml)
@@ -41,16 +42,19 @@ login proxy (`IDENTITY_MODE=proxy`).
 
 ## Architecture
 
-An arrow means "imports". Nothing here has a database.
+An arrow means "uses". Nothing here has a database. The routes and the settings are
+data, in `config.edn`.
 
 ```mermaid
 flowchart TD
-  main["FinTrack.Gateway<br/>settings and start"] --> door["Door<br/>who may pass, and where to"]
-  door --> person["Person<br/>who is asking"]
-  door --> forward["Forward<br/>sends to a service"]
-  door --> own["Own<br/>session and backup"]
-  own --> backup["Backup<br/>joins and restores the parts"]
-  own --> legacy["Legacy<br/>files of the old applications"]
+  main["program<br/>command line"] --> config["config.edn<br/>paths and settings"]
+  config --> forward["forward<br/>sends to a service"]
+  config --> own["own<br/>session and backup"]
+  forward --> door["door<br/>who may pass"]
+  own --> door
+  door --> person["person<br/>who is asking"]
+  own --> backup["backup<br/>joins and restores the parts"]
+  own --> legacy["legacy<br/>files of the old applications"]
   legacy --> domain["fintrack-domain<br/>money and dates"]
 ```
 
@@ -114,17 +118,16 @@ A row that makes no sense refuses the whole file, and the answer names it.
 
 ## Development
 
-It needs GHC 9.12.4 and cabal 3.16 ([ghcup](https://www.haskell.org/ghcup/)),
-`fourmolu`, `hlint`, Docker and the library of PostgreSQL (`libpq-dev` on Ubuntu,
-`postgresql-libs` on Arch).
+It needs Java 25, the [Clojure CLI](https://clojure.org/guides/install_clojure),
+[babashka](https://babashka.org) and, for the security checks, Docker.
 
 Run `make` to list the targets. `make ci` runs what the pipelines run.
 
 | Pipeline | What it does |
 |---|---|
-| [Quality](.github/workflows/quality.yml) | format and lint |
-| [Tests](.github/workflows/test.yml) | build without warnings and every test |
-| [Documentation](.github/workflows/docs.yml) | reference of every public name, and links |
+| [Quality](.github/workflows/quality.yml) | format, lint, conventions and no reflection |
+| [Tests](.github/workflows/test.yml) | every test |
+| [Documentation](.github/workflows/docs.yml) | links |
 | [Security](.github/workflows/security.yml) | secrets in the history and known vulnerabilities |
 
 They are written once, in [`fintrack`](https://github.com/AF2B/fintrack/tree/main/.github/workflows).
@@ -135,4 +138,4 @@ The same repository builds the image and the final program, which has every serv
 Tags are `v1`, `v2`, `v3`... The [changelog](CHANGELOG.md) says what each one
 brought. The implementation before `v2` was written in OCaml and lives on
 [GitLab](https://gitlab.com/andre.borbaaf2b/fintrack-gateway); the one from `v2` to `v13`
-was written in Go.
+was written in Go, and the one from `v14` to `v16` in Haskell.
