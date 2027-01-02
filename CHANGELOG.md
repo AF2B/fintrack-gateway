@@ -2,6 +2,10 @@
 
 What each version brought. The newest one comes first.
 
+## v18 (2027-01-02)
+
+- An answer keeps the media type that the service gave: in v17, every one was a file of an unknown type
+
 ## v17 (2027-01-01)
 
 - The service is written in Clojure, over the Borba framework, with the same paths, rules and files of backup
