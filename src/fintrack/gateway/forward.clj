@@ -129,13 +129,20 @@
 
 ;; The answer
 
+(defn- as-the-server-knows
+  "The server only finds the media type of an answer under this name: without
+   it, every answer would be a file of an unknown type."
+  [header]
+  (if (= "content-type" header) "Content-Type" header))
+
 (defn- incoming
   [^HttpResponse answer]
   {:status  (.statusCode answer)
    :headers (-> (into {}
                       (comp (filter (comp returned? key))
                             (map (fn [[header values]]
-                                   [header (str/join ", " values)])))
+                                   [(as-the-server-knows header)
+                                    (str/join ", " values)])))
                       (.map (.headers answer)))
                 (assoc "Cache-Control" "no-store"))
    :body    (.body answer)})

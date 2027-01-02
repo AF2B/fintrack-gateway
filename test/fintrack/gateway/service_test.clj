@@ -228,6 +228,19 @@
                            "/archives"
                            (.getBytes "the body" "UTF-8")))))))
 
+(deftest an-answer-keeps-its-media-type
+  (doseq [media-type ["application/json"
+                      "application/problem+json"
+                      "application/pdf"
+                      "text/html; charset=utf-8"]]
+    (with-gateway (constantly {:headers {"Content-Type" media-type}
+                               :body    "the body"})
+      (fn [gateway]
+        (is (= (str/replace media-type " " "")
+               (-> (asked gateway :get "/transactions")
+                   (get-in [:headers "content-type"])
+                   (str/replace " " ""))))))))
+
 (deftest a-file-has-a-limit
   (with-gateway echo
     (fn [gateway]
